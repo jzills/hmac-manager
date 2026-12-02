@@ -1,7 +1,7 @@
 # The operator targets net10.0 (.NET 8 left support on 2026-11-10). The build stage
 # uses the SDK matching the library's highest TFM, which is also net10.0, and the
 # runtime image matches the operator's TFM.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
