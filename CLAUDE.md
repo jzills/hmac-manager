@@ -386,7 +386,7 @@ The project's own `<Version>` is `0.0.0` until the first release branch bumps it
 
 **File**: `.github/workflows/pages.yml`
 
-**Triggers**: pushes to `develop` and pull requests touching `site/**`, `assets/**` or the workflow itself, plus `workflow_dispatch`. Built on both; published only from `develop`, so a PR that breaks the site fails before deploy time.
+**Triggers**: pushes to `develop` and pull requests touching `site/**`, `assets/**`, `release-notes/**` (the Releases page renders them, and back-merges touch nothing else) or the workflow itself, plus `workflow_dispatch`. Built on both; published only from `develop`, so a PR that breaks the site fails before deploy time.
 
 **Purpose**: build the Hugo site under `site/` and publish it to the `gh-pages` branch.
 
