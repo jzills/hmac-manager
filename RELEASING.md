@@ -77,7 +77,7 @@ git push origin --delete release/v2.7.0
 git branch -d release/v2.7.0
 ```
 
-**Required secret:** `NUGET_API_KEY` (Settings → Secrets → Actions).
+**Publishing:** Trusted Publishing, with no API key to rotate. The workflow exchanges GitHub's OIDC token for a one-hour NuGet key, which needs a nuget.org Trusted Publishing policy (repository owner `jzills`, repository `hmac-manager`, workflow `release.yml`, environment `release`) and the `NUGET_USER` secret. See [Secrets Checklist](#secrets-checklist) below.
 
 ---
 
@@ -112,7 +112,7 @@ git branch -d release/redis/v1.0.0
 
 The version is set from the tag through `-p:RedisPackageVersion`, not `-p:Version`. A `-p:` property is global: `Version` would reach the `HmacManager` project reference as well, and the package would declare a dependency on `HmacManager` at the package's own version number.
 
-**Required secret:** `NUGET_API_KEY`, the same one `release.yml` uses. Its package scope must cover `HmacManager.StackExchangeRedis` as well as `HmacManager` — a glob of `HmacManager*` does both.
+**Publishing:** Trusted Publishing, as for `HmacManager`. A policy names one workflow file, so this one needs its own: workflow `redis-release.yml`, the same owner, repository and `release` environment.
 
 ---
 
@@ -308,7 +308,7 @@ This ensures the Docker image exists on Docker Hub before the chart that referen
 
 | Secret | Used by | Where to obtain |
 |---|---|---|
-| `NUGET_API_KEY` | `release.yml`, `redis-release.yml` | nuget.org → Account → API Keys (push-only, scoped to `HmacManager` and `HmacManager.StackExchangeRedis`, or the glob `HmacManager*`) |
+| `NUGET_USER` | `release.yml`, `redis-release.yml` | Your nuget.org profile name, not your email. The push itself uses Trusted Publishing: nuget.org → your account → Trusted Publishing, one policy per workflow file, environment `release`. No API key is stored. |
 | `NPM_TOKEN` | `npm-release.yml` | npmjs.com → Access Tokens (granular, publish-only, scoped to `hmac-manager`) |
 | `DOCKERHUB_USERNAME` | `service-release.yml`, `operator-release.yml` | Your Docker Hub username |
 | `DOCKERHUB_TOKEN` | `service-release.yml`, `operator-release.yml` | Docker Hub → Account Settings → Security → Access Tokens |
