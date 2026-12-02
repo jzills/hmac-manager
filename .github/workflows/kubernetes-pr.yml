@@ -18,6 +18,9 @@ env:
   TEST_PRIVATE_KEY: "euJ9iXZfURClr78ERyZr8csmHoVkZIfeoSVu3jNZf0w="
 
 jobs:
+  # Required in the rulesets alongside the jobs it gates. If it fails or is
+  # cancelled, every job that needs it is skipped, and a skipped job satisfies a
+  # required check: without this one required, the gate would fail open.
   changes:
     name: Detect Kubernetes changes
     runs-on: ubuntu-latest

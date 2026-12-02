@@ -278,9 +278,9 @@ command — `bash .github/scripts/verify-samples.sh`.
 6. Builds `test/HmacManager.IntegrationTests`.
 7. Runs the integration test suite via `dotnet test`.
 
-**Branch protection**: The `Unit Tests`, `Operator Tests`, `Service Tests`, `Client Tests`, `CI Script Tests`, `Sample Builds`, `Redis Package Tests`, and `Integration Tests` checks, plus `kubernetes-pr.yml`'s `Helm Unit Tests` and `E2E Tests`, are required on `main` and `develop` by the repository rulesets (GitHub → Settings → Rules).
+**Branch protection**: The `Unit Tests`, `Operator Tests`, `Service Tests`, `Client Tests`, `CI Script Tests`, `Sample Builds`, `Redis Package Tests`, and `Integration Tests` checks, plus `kubernetes-pr.yml`'s `Detect Kubernetes changes`, `Helm Unit Tests` and `E2E Tests`, are required on `main` and `develop` by the repository rulesets (GitHub → Settings → Rules).
 
-`kubernetes-pr.yml` deliberately has no `paths:` filter. A workflow a path filter never starts reports no check, and a required check that never reports leaves every other PR waiting forever. Its `changes` job diffs the PR against its base instead, and the Kubernetes jobs are *skipped* when nothing under `kubernetes/`, `src/` (both images are built from it) or the workflow changed. A skipped job satisfies a required check. Do not reintroduce a `paths:` filter on any workflow whose checks are required.
+`kubernetes-pr.yml` deliberately has no `paths:` filter. A workflow a path filter never starts reports no check, and a required check that never reports leaves every other PR waiting forever. Its `changes` job diffs the PR against its base instead, and the Kubernetes jobs are *skipped* when nothing under `kubernetes/`, `src/` (both images are built from it) or the workflow changed. A skipped job satisfies a required check, and that cuts both ways: a job whose `needs` failed is skipped too, so if `changes` failed or was cancelled, Helm Unit Tests and E2E would pass without running. That is why `Detect Kubernetes changes` is itself required; leave it out and the gate fails open. Do not reintroduce a `paths:` filter on any workflow whose checks are required.
 
 ---
 
