@@ -323,7 +323,7 @@ command — `bash .github/scripts/verify-samples.sh`.
 5. Pushes the `.nupkg` to NuGet Gallery using `dotnet nuget push`. The `--skip-duplicate` flag prevents failure if the version was already published (safe to re-run).
 6. Creates a GitHub Release for the tag via `.github/scripts/create-release.sh` — titled `HmacManager (NuGet) vX.Y.Z`, marked as latest, with install instructions and a changelog auto-generated since the previous `nuget/v*` tag.
 
-**Required secret**: `NUGET_API_KEY` must be set in GitHub → Settings → Secrets and variables → Actions. Obtain this from nuget.org → Account → API Keys. Scope the key to the `HmacManager` package with push-only permissions.
+**Publishing**: Trusted Publishing, not a stored API key. The `publish` job has `id-token: write`, and `NuGet/login@v1` exchanges GitHub's OIDC token for a NuGet key that lasts an hour and is good for one push. It needs a nuget.org Trusted Publishing policy (repository owner `jzills`, repository `hmac-manager`, workflow `release.yml`, environment `release`) and the `NUGET_USER` secret, the nuget.org profile name (not an email). nuget.org caps API keys at 30 days since August 2026 and expired older ones, which is what failed the first v2.14.0 push.
 
 **Branch protection**: Gate the release at PR-merge time — require the `pr.yml` checks (`Unit Tests`, `Operator Tests`, `Integration Tests`) on `main` so a `release/*` PR only merges (and thus only tags) when green. The `nuget/v*` tag then triggers this pipeline, which re-runs `test` before `publish`.
 
@@ -352,7 +352,7 @@ Starts Redis 7, builds `test/HmacManager.StackExchangeRedis.Tests`, waits for Re
 1. Extracts the version by stripping the `redis/v` tag prefix (fails if not `X.Y.Z`).
 2. Runs `.github/scripts/check-core-released.sh`: the package's project reference to `src/HmacManager` becomes a NuGet dependency on `HmacManager` at `src/HmacManager/HmacManager.csproj`'s `<Version>`, so it fails unless that version's `nuget/v` tag exists and `src/HmacManager/` (README aside) is unchanged since. Changes to the package itself do not count. Otherwise the package could ship depending on an `HmacManager` that lacks code it calls. Release `HmacManager` first.
 3. Packs `src/HmacManager.StackExchangeRedis` with **`-p:RedisPackageVersion`**, never `-p:Version`: a `-p:` property is global, so `Version` reaches the project reference too and the packed dependency becomes `HmacManager >= <the package's own version>`. Checked by packing both ways.
-4. Pushes to NuGet with `NUGET_API_KEY` (`--skip-duplicate`), whose scope must cover `HmacManager.StackExchangeRedis`.
+4. Pushes to NuGet (`--skip-duplicate`) through Trusted Publishing, as `release.yml` does, with a policy of its own for the workflow file `redis-release.yml`.
 5. Creates a GitHub Release titled `HmacManager (Redis) vX.Y.Z`, with a changelog scoped to the previous `redis/v*` tag.
 
 The project's own `<Version>` is `0.0.0` until the first release branch bumps it, because `tag.yml`'s `merge-back` fails a release branch with no changes against `develop`.
