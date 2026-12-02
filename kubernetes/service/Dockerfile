@@ -6,7 +6,7 @@ EXPOSE 8080
 
 # SDK must match the library's highest TFM. DOTNET_VERSION controls the runtime
 # image and published framework only; update this line when a new TFM is added.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG DOTNET_VERSION
 WORKDIR /repo
 COPY ["kubernetes/service/HmacManager.Kubernetes.csproj", "kubernetes/service/"]
