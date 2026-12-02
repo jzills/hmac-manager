@@ -10,7 +10,7 @@
 
   <PropertyGroup>
     <PackageId>HmacManager</PackageId>
-    <Version>2.13.0</Version>
+    <Version>2.14.0</Version>
     <Authors>Joshua Zillwood</Authors>
     <Description>Integrate hmac authentication seamlessly into your ASP.NET Core applications, fortifying security measures and ensuring robust authentication protocols.</Description>
     <Company></Company>
@@ -47,6 +47,10 @@
 
   <ItemGroup> 
     <InternalsVisibleTo Include="HmacManager.Tests" /> 
+    <!-- The ext-authz service records the one outcome only it can see, Unsigned, on the library's
+         own counter, so dashboards read every refusal from one series. It builds from this source,
+         never from the package. -->
+    <InternalsVisibleTo Include="HmacManager.Kubernetes" />
   </ItemGroup>
 
 </Project>

@@ -11,11 +11,10 @@
  */
 
 html {
-  /* Most of the navbar is fragments on the landing page — Install, .NET,
-     Kubernetes, Client, and the mark itself, which goes to the top — and the
-     docs pages have a table of contents that is nothing but fragments.
-     Without this the browser teleports, and a reader who clicks "Kubernetes"
-     arrives with no idea whether the page moved a screen or ten.
+  /* The mark goes to the top of the landing page by fragment, and the docs
+     pages have a table of contents that is nothing but fragments. Without
+     this the browser teleports, and a reader arrives with no idea whether
+     the page moved a screen or ten.
 
      No reduced-motion guard here: Hextra's reset already forces
      scroll-behavior: auto under that query. */
@@ -28,108 +27,179 @@ body {
 }
 
 /* Hero
- * ------------------------------------------------------------------ */
+ * ------------------------------------------------------------------
+ * kx's hero, in this palette: the mark, the title, the lede, two buttons
+ * and the install panel. Behind it, kx's dot grid and accent wash. */
+
+:root {
+  /* The edge and glow a command a reader is meant to copy carries, here
+     and in the install panel, as kx's does. */
+  --hm-command-edge: color-mix(in srgb, var(--hm-accent) 22%, var(--hm-border));
+  --hm-command-glow: 0 12px 32px -18px color-mix(in srgb, var(--hm-accent) 12%, transparent);
+}
+
+.dark {
+  --hm-command-glow: 0 12px 32px -18px color-mix(in srgb, var(--hm-accent) 22%, transparent);
+}
 
 .hm-hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.15rem;
-  padding: 3.5rem 1rem 2rem;
+  padding: clamp(3rem, 8vw, 5.5rem) 0 1rem;
   text-align: center;
+}
+
+.hm-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -6rem;
+  bottom: -10rem;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 50% 45% at 50% 0%, color-mix(in srgb, var(--hm-accent) 9%, transparent), transparent),
+    radial-gradient(circle, var(--hm-border) 1px, transparent 1.5px) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 30%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 30%, #000 30%, transparent 75%);
+  pointer-events: none;
 }
 
 .hm-hero__logo {
   display: block;
   color: var(--hm-accent);
-  width: 100%;
+  margin-bottom: 1.5rem;
 }
 
+/* Taller than kx's mark (--oss-hero-mark): this one is two lines of a
+   character grid, so at kx's height each line was half the size of kx's
+   letters and the strokes thinned to hairlines. The viewBox sets the width,
+   which at the smallest size still fits a phone. */
 .hm-hero__logo svg {
-  /* The wordmark is 612x240, so it is wide before it is tall; sizing it by
-     width is what keeps it from overflowing a phone. */
-  width: clamp(17rem, 62vw, 34rem);
-  height: auto;
+  height: clamp(5.5rem, 14vw, 8.5rem);
+  width: auto;
   display: block;
   margin: 0 auto;
 }
 
-.hm-hero__tagline {
-  font-size: clamp(1.25rem, 3.2vw, 1.9rem);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+.content .hm-hero__title {
+  max-width: 22ch;
+  margin: 0;
   color: var(--hm-heading);
-  margin: 0;
+  font-size: var(--oss-type-hero);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.content .hm-hero__blurb {
   max-width: 40rem;
-}
-
-.hm-hero__blurb {
-  max-width: 46rem;
-  margin: 0;
-  font-size: clamp(1rem, 2vw, 1.1rem);
-  line-height: 1.6;
+  margin: 1.25rem 0 0;
   color: var(--hm-muted);
+  font-size: var(--oss-type-lede);
+  line-height: var(--oss-leading-prose);
+  text-wrap: pretty;
 }
 
-.hm-hero__blurb code,
-.hm-section__lede code {
-  /* A code chip breaking mid-token splits its own pill background across two
-     lines. Keeping each chip whole is what a container-width fix cannot
-     guarantee at every viewport. */
-  white-space: nowrap;
-}
-
-/* The row of registry links under the hero. */
-.hm-hero__links {
+.hm-hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
   justify-content: center;
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0 0;
+  gap: 0.75rem;
+  margin-top: 2rem;
 }
 
-.hm-hero__links a {
-  display: inline-block;
-  /* em, not px: the ring scales with the chip's own font-size, so it reads as
-     the same weight of outline at any zoom rather than thinning to a hairline. */
-  border: 0.2em solid var(--hm-border);
-  border-radius: 999px;
-  background-color: var(--hm-surface);
-  color: var(--hm-muted);
-  padding: 0.25rem 0.75rem;
-  font-size: 0.82rem;
+.content a.hm-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--hm-border);
+  border-radius: 0.5rem;
+  color: var(--hm-body);
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
-  /* Lowercased here rather than in the markup: NuGet, GitHub and Artifact Hub
-     are spelled that way by the people who own them, and that spelling is what
-     belongs in the document, in the accessibility tree and on the clipboard.
-     The flattening is presentation, so it lives in the presentation layer. */
-  text-transform: lowercase;
-  transition: color 0.12s ease, border-color 0.12s ease;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
-.hm-hero__links a:hover {
-  color: var(--hm-accent);
+.content a.hm-button:hover {
+  background-color: var(--hm-surface);
+}
+
+/* The page's background is the text on the accent, in both modes: the
+   palette pairs the two for contrast already. */
+.content a.hm-button--primary {
   border-color: var(--hm-accent);
+  background-color: var(--hm-accent);
+  color: var(--hm-background);
+}
+
+.content a.hm-button--primary:hover {
+  background-color: var(--hm-accent);
+  opacity: 0.88;
+}
+
+/* The hero's install panel: the same one that closes the page. */
+.hm-hero .hm-install {
+  margin-top: 1.75rem;
+}
+
+.content .hm-hero__alt {
+  margin: 0.85rem 0 0;
+  color: var(--hm-muted);
+  font-size: 0.9rem;
+}
+
+.content .hm-hero__more {
+  display: inline-block;
+  margin-top: 1.125rem;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.hm-hero__more::after {
+  content: " →";
+}
+
+/* The command box inside the prose wrapper. The docs' inline-code
+   chip (.content code below) would otherwise draw a second box, with its
+   own border and padding, inside the first. */
+.content .hm-command__text {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hm-heading);
 }
 
 /* Sections
  * ------------------------------------------------------------------ */
 
+/* kx's air between sections. */
 .hm-section {
-  padding: 2.5rem 1rem;
-  /* The navbar is sticky, so a section jumped to from the menu would start
+  max-width: 66rem;
+  margin: 6rem auto 0;
+  padding: 0 1rem;
+  /* The navbar is sticky, so a section jumped to by fragment would start
      underneath it with its heading hidden. */
   scroll-margin-top: 5rem;
 }
 
-.hm-section__title {
+.content .hm-section__title {
   text-align: center;
-  font-size: 1.5rem;
-  font-weight: 650;
   color: var(--hm-heading);
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  font-size: var(--oss-type-section);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .hm-section__lede {
@@ -137,120 +207,385 @@ body {
   color: var(--hm-muted);
   max-width: 46rem;
   margin: 0 auto 1.75rem;
-  line-height: 1.6;
+  line-height: var(--oss-leading-prose);
 }
 
 /* A landing-page code sample. These are real markdown fences inside the
-   section's HTML, so chroma highlights them; only the frame is ours. */
-.hm-section pre {
+   section's HTML, so chroma highlights them; only the frame is ours.
+
+   The width is held on Hextra's wrapper, not on the <pre>: the copy button
+   is positioned against the wrapper, and with only the <pre> narrowed it
+   sat at the far edge of the section, well outside the code. */
+.hm-section .hextra-code-block {
   max-width: 56rem;
   margin-inline: auto;
 }
 
 .hm-section__more {
   text-align: center;
+  font-size: 1rem;
   margin: 1.25rem 0 0;
-  font-size: 0.92rem;
 }
 
-/* Install cards
+.content .hm-section__more a {
+  text-decoration: none;
+}
+
+/* Commands
  * ------------------------------------------------------------------ */
 
-.hm-install {
-  display: grid;
+/* A command to copy: one line in a box framed like kx's hero command, with
+   the prompt drawn in the accent and a copy button at the end
+   (assets/js/hm-copy.js). In the install panel it gives up the box; see
+   .hm-install .hm-command below. */
+.hm-command {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
-  /* Wide enough for the longest command on a card — the helm repo URL — which
-     clipped mid-word at narrower minimums. A command a reader cannot see all
-     of is worse than a grid that wraps to fewer columns. */
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-  max-width: 66rem;
-  margin: 0 auto;
-}
-
-.hm-install__card {
-  border: 1px solid var(--hm-border);
-  border-radius: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.7rem 0.7rem 0.7rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--hm-accent) 22%, var(--hm-border));
+  border-radius: 0.6rem;
   background-color: var(--hm-surface);
-  padding: 0.9rem 1rem;
+  box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--hm-accent) 18%, transparent);
 }
 
-.hm-install__label {
+/* One line, never wrapped mid-URL. On a phone it is wider than the box and
+   scrolls sideways, but with no scrollbar: a bar under one line of text read
+   as a fault, and the copy button copies the whole command anyway. The
+   height is fixed so the box is the same height whether or not the copy
+   button has been revealed. */
+.hm-command__text {
+  flex: 1;
+  min-width: 0;
+  height: 1.75rem;
+  line-height: 1.75rem;
+  font-family: var(--oss-font-mono);
   font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--hm-muted);
-  margin-bottom: 0.35rem;
+  color: var(--hm-heading);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: none;
+  border: 0;
+  padding: 0;
 }
 
-.hm-install__command {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.88rem;
-  color: var(--hm-body);
-  /* Wrap rather than scroll. A card is a third of the grid and
-     "helm repo add zills https://j.zills.io/hmac-manager" is wider than
-     that at any font size the card can afford; clipped mid-URL it reads as
-     broken, and a horizontal scrollbar inside a card is worse than a second
-     line. The hanging indent is what keeps a wrapped line from looking like a
-     second command — only the first line gets the "$". */
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding-inline-start: 1.15em;
-  text-indent: -1.15em;
+.hm-command__text::-webkit-scrollbar {
+  display: none;
 }
 
-.hm-install__command + .hm-install__command {
-  margin-top: 0.3rem;
-}
-
-.hm-install__command::before {
+/* The prompt is drawn here, so it never lands in the clipboard. */
+.hm-command__text::before {
   content: "$ ";
   color: var(--hm-accent);
 }
 
+.hm-command__copy {
+  display: inline-flex;
+  flex: none;
+  padding: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: none;
+  color: var(--hm-muted);
+  cursor: pointer;
+}
+
+.hm-command__copy:hover,
+.hm-command__copy:focus-visible {
+  color: var(--hm-heading);
+  border-color: var(--hm-border);
+}
+
+.hm-command__icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hm-command__icon--done,
+.hm-command__copy.is-done .hm-command__icon--copy {
+  display: none;
+}
+
+.hm-command__copy.is-done .hm-command__icon--done {
+  display: block;
+}
+
+/* Announced to screen readers, never shown. */
+.hm-command__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Install, closing the page
+ * ------------------------------------------------------------------
+ * kx's closing panel: a wash of the accent from its top edge, and the
+ * three artifacts as tabs once assets/js/hm-install.js has run. Without
+ * the script the cards stay a grid, every method visible at once. */
+
+.hm-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 66rem;
+  margin: 7rem auto 0;
+  padding: 3.5rem clamp(1rem, 4vw, 3rem);
+  border: 1px solid var(--hm-border);
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, color-mix(in srgb, var(--hm-accent) 6%, transparent), transparent),
+    var(--hm-surface);
+  text-align: center;
+  scroll-margin-top: 5rem;
+}
+
+.content .hm-closing h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--hm-heading);
+  font-size: var(--oss-type-section);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.content .hm-closing > p {
+  max-width: 40rem;
+  margin: 0.6rem 0 0;
+  color: var(--hm-muted);
+}
+
+/* Chroma's palette sets a method name in bold, which in a C# sample, where
+   most tokens are method calls, turned the listing heavy. */
+.content .chroma .nf {
+  font-weight: inherit;
+}
+
+.hm-closing .hm-hero__actions {
+  margin-top: 1.75rem;
+}
+
+.hm-install {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  width: 100%;
+  max-width: 46rem;
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.hm-install__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--hm-border);
+  border-radius: 0.5rem;
+  background-color: var(--hm-background);
+}
+
+.hm-install__label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hm-muted);
+}
+
+/* In a card the command is a line of the card, not a box of its own.
+
+   The copy button is pinned to the top for every command, not only the
+   Helm card's two lines: centred on a one-line command it sat 0.2px lower
+   than on the Helm card, which in the hero rounded to a 1px jump when
+   switching tabs. */
+.hm-install .hm-command {
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.hm-install .hm-command__text {
+  font-size: 0.85rem;
+}
+
+.hm-install.is-tabbed {
+  display: block;
+  max-width: 40rem;
+  border: 1px solid var(--hm-command-edge);
+  border-radius: 0.75rem;
+  background-color: var(--hm-background);
+  box-shadow: var(--hm-command-glow);
+  overflow: hidden;
+}
+
+.hm-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem 0;
+  /* An inset shadow rather than a border, so the selected tab's underline
+     sits on the rule without overflowing the strip. */
+  box-shadow: inset 0 -1px 0 var(--hm-border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.hm-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.hm-tabs__tab {
+  flex: none;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--hm-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.hm-tabs__tab:hover {
+  color: var(--hm-body);
+}
+
+.hm-tabs__tab[aria-selected="true"] {
+  color: var(--hm-body);
+  border-bottom-color: var(--hm-accent);
+}
+
+.hm-install.is-tabbed .hm-install__card {
+  gap: 0.35rem;
+  padding: 0.9rem 0.75rem 0.9rem 1.25rem;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The theme hides [hidden] with !important, which is what takes an
+   unselected panel out; the flex above would otherwise not matter. */
+.hm-install.is-tabbed .hm-install__label {
+  display: none;
+}
+
+.hm-install.is-tabbed .hm-command__text {
+  font-size: 0.95rem;
+}
+
+/* Several commands in one box (the Helm card): a line each, behind one
+   copy button level with the first. The shared box is one line high and
+   draws one prompt; here each line draws its own, so the newline between
+   them is all the clipboard gets. */
+.hm-command--lines .hm-command__text {
+  height: auto;
+  white-space: pre;
+}
+
+.hm-command--lines .hm-command__text::before {
+  content: none;
+}
+
+.hm-command__line::before {
+  content: "$ ";
+  color: var(--hm-accent);
+}
+
+@media (max-width: 30rem) {
+  .hm-install.is-tabbed .hm-command__text {
+    font-size: 0.85rem;
+  }
+}
+
 /* Feature cards
- * ------------------------------------------------------------------ */
+ * ------------------------------------------------------------------
+ * kx's: six cards, three to a row at desktop width, each the link to its
+ * page, with the title and an icon sharing the first row. */
 
 .hm-features {
   display: grid;
   gap: 1rem;
-  /* 20rem, not 17: there are six cards, and a minimum narrow enough to fit
-     four across leaves the second row half empty. This holds them to three
-     and three at desktop width. */
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-  max-width: 72rem;
-  margin: 0 auto;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  max-width: 66rem;
+  margin: 6rem auto 0;
 }
 
-.hm-feature {
+.content a.hm-feature {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.4rem 1.5rem 1.5rem;
   border: 1px solid var(--hm-border);
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
   background-color: var(--hm-surface);
-  padding: 1.1rem 1.2rem;
-}
-
-.hm-feature__title {
-  font-weight: 600;
-  color: var(--hm-accent);
-  margin: 0 0 0.4rem;
-}
-
-/* Each card's heading links to that feature's page. The whole card is not the
-   link target: the body text names types and commands, and a card-wide anchor
-   would swallow any link put in one later. */
-.hm-feature__title a {
   color: inherit;
+  font-weight: inherit;
   text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
-.hm-feature__title a:hover {
-  text-decoration: underline;
+.content a.hm-feature:hover {
+  border-color: var(--hm-command-edge);
+  transform: translateY(-2px);
+  box-shadow: var(--hm-command-glow);
 }
 
-.hm-feature__body {
+.hm-feature__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.content .hm-feature__title {
   margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--hm-heading);
+  font-size: var(--oss-type-card-title);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.hm-feature__icon {
+  display: inline-flex;
+  flex: none;
+  padding: 0.45rem;
+  border-radius: 0.5rem;
+  color: var(--hm-accent);
+  background-color: color-mix(in srgb, var(--hm-accent) 12%, transparent);
+}
+
+.content .hm-feature p {
+  margin: 0.6rem 0 0;
   color: var(--hm-muted);
-  line-height: 1.55;
-  font-size: 0.95rem;
+  font-size: var(--oss-type-card-body);
+  line-height: var(--oss-leading-prose);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content a.hm-feature {
+    transition: none;
+  }
+
+  .content a.hm-feature:hover {
+    transform: none;
+  }
 }
 
 /* Request-flow diagram
@@ -272,13 +607,13 @@ body {
 
 .hm-flow .hm-flow__label {
   fill: var(--hm-heading);
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--oss-font-mono);
   font-size: 13px;
 }
 
 .hm-flow .hm-flow__note {
   fill: var(--hm-muted);
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--oss-font-mono);
   font-size: 11px;
 }
 
@@ -319,17 +654,11 @@ body {
   color: var(--hm-accent);
 }
 
+/* The same height as kx's and action-cache's navbar marks. */
 .hm-navbar-mark svg {
-  height: 1.75rem;
+  height: 2.1rem;
   width: auto;
   display: block;
-}
-
-.hm-navbar-mark__name {
-  font-weight: 650;
-  font-size: 1.05rem;
-  color: var(--hm-heading);
-  letter-spacing: -0.01em;
 }
 
 /* Hextra chrome
@@ -532,8 +861,22 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-child,
-  .hm-hero__links a {
+  .hm-child {
     transition: none;
   }
+}
+
+/* Footer
+ * ------------------------------------------------------------------
+ * The footer and the light/dark button are shared by every project docs
+ * site: their styles are assets/css/oss-footer.css and oss-chrome.css. These
+ * map them onto the palette in hm-theme.css, in both modes, which .dark
+ * switches on :root itself. */
+
+:root {
+  --oss-text: var(--hm-heading);
+  --oss-muted: var(--hm-muted);
+  --oss-accent: var(--hm-accent);
+  --oss-border: var(--hm-border);
+  --oss-page: var(--hm-background);
 }

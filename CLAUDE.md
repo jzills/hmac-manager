@@ -105,6 +105,16 @@ preserved.
 `IServiceProvider` exists. It is registered as an `IHostedService` purely so the container can hand
 it the real logger (`UseLogger`) and so it can report the live policy set at startup.
 
+### Metrics
+
+Every instrument the library records is declared in `src/HmacManager/Diagnostics/HmacMetrics.cs`, on a static `Meter` named `HmacManager` (`HmacManagerDiagnostics.MeterName`, the one public type). Same reasons as the log catalogue: call sites stay one line, and the rules below are checkable because the whole contract is in view.
+
+- **Instrument names, tag names and outcome values are a contract** with every dashboard and alert built on them. They are published in `site/content/docs/reference/metrics.md`, and the chart's Grafana dashboard queries them (`kubernetes/chart/dashboards/gen-dashboard.py` generates `hmac-manager.json`; edit the script, regenerate, commit both). Change all three together.
+- **No tag carries a value a caller chose.** A policy or scheme name becomes a tag only once it has resolved to a configured one; an unresolved name came off a request header, and tagging it would let anyone mint unbounded series. So `unknown_policy` has no policy tag and `unknown_scheme` no scheme tag. Never a nonce, signature or key. `test/HmacManager.Tests/Diagnostics/Test_HmacMetrics.cs` asserts the caller's names never appear.
+- **Each request is counted once.** `HmacManager.VerifyAsync` counts from a parsed request onward (and classifies a parser exception as `invalid_headers`, any other as `error`); `HmacAuthenticationContextProvider` counts only refusals before a manager exists; `HmacAuthenticationHandler` counts `keys_rejected`; the ext-authz service's `ExtAuthzHandler` counts `unsigned` (no HMAC `Authorization` header), which the provider leaves uncounted because in an application it may be an anonymous request — the library's `InternalsVisibleTo HmacManager.Kubernetes` exists for this. A provider that resolves a manager counts nothing itself.
+
+The ext-authz service exports them, with ASP.NET Core's `Microsoft.AspNetCore.Hosting` meter, through OpenTelemetry's Prometheus exporter (only ever a beta, and the 1.20 line because 1.21 dropped `net8.0`) on **its own port**, `Metrics:Port` (9464). Never on the verify port: Envoy forwards the original path there and treats `200` as allow, so a `/metrics` route on it would let any request for `/metrics` through unverified. The chart's `metrics.*` values are opt-in and `deployment.yaml` refuses a metrics port equal to the verify or signing port.
+
 ### DI wiring
 
 `IServiceCollectionExtensions.AddHmacManager()` (`src/HmacManager/Mvc/Extensions/`) registers all internal services. `IHmacManagerFactory` is the DI-resolvable entry point to obtain an `IHmacManager` for a named policy at runtime.
@@ -183,6 +193,8 @@ and `client/`, with lookup tables under `reference/`. Prose is hand-authored —
 generator from the READMEs, so a claim in the docs is only as accurate as the person who wrote it;
 verify API names against the source before writing them down.
 
+Release notes are one file per release, `release-notes/<tag>.md`, read by the site's Releases page and by `.github/scripts/create-release.sh`, which puts them at the top of the GitHub release. Load the repo-local skills in `.claude/skills/` before writing: `hm-voice` for any text a reader sees, and `hm-release-notes` for a release's notes.
+
 `site/` is a self-contained Hugo site; `hugo server` from that directory previews it. See the
 `pages.yml` section below for how it is built and published, and why the `gh-pages` branch needs
 care.
@@ -226,7 +238,7 @@ The per-artifact release pipelines (`release.yml` for the NuGet package, `redis-
 2. Installs .NET `8.0.x` and `10.0.x`.
 3. Restores, builds and runs `test/HmacManager.Kubernetes.Tests`: the ext-authz service's own startup through `WebApplicationFactory<Program>`, asserting which nonce cache it wires up with and without `ConnectionStrings:Redis`. Resolving the cache does not connect, so no Redis is needed. It runs as `Production`, because `appsettings.Development.json` carries a placeholder policy whose empty public key fails validation.
 
-This is also the only PR job that compiles `kubernetes/service` outside `kubernetes-pr.yml`'s e2e run, which only triggers on `kubernetes/**` changes. `service-release.yml` runs it, and the Redis package suite the image ships, before publishing.
+This is also the only PR job that compiles `kubernetes/service` outside `kubernetes-pr.yml`'s e2e run, which is skipped unless `kubernetes/**`, `src/**` or the workflow itself changed. `service-release.yml` runs it, and the Redis package suite the image ships, before publishing.
 
 #### `client-tests`
 1. Checks out the repository.
@@ -278,7 +290,9 @@ command — `bash .github/scripts/verify-samples.sh`.
 6. Builds `test/HmacManager.IntegrationTests`.
 7. Runs the integration test suite via `dotnet test`.
 
-**Branch protection**: The `Unit Tests`, `Operator Tests`, `Service Tests`, `Client Tests`, `CI Script Tests`, `Sample Builds`, `Redis Package Tests`, and `Integration Tests` checks should be required to pass in GitHub → Settings → Branches for `main` and `develop` before a PR can be merged.
+**Branch protection**: The `Unit Tests`, `Operator Tests`, `Service Tests`, `Client Tests`, `CI Script Tests`, `Sample Builds`, `Redis Package Tests`, and `Integration Tests` checks, plus `kubernetes-pr.yml`'s `Detect Kubernetes changes`, `Helm Unit Tests` and `E2E Tests`, are required on `main` and `develop` by the repository rulesets (GitHub → Settings → Rules).
+
+`kubernetes-pr.yml` deliberately has no `paths:` filter. A workflow a path filter never starts reports no check, and a required check that never reports leaves every other PR waiting forever. Its `changes` job diffs the PR against its base instead, and the Kubernetes jobs are *skipped* when nothing under `kubernetes/`, `src/` (both images are built from it) or the workflow changed. A skipped job satisfies a required check, and that cuts both ways: a job whose `needs` failed is skipped too, so if `changes` failed or was cancelled, Helm Unit Tests and E2E would pass without running. That is why `Detect Kubernetes changes` is itself required; leave it out and the gate fails open. Do not reintroduce a `paths:` filter on any workflow whose checks are required.
 
 ---
 
@@ -436,13 +450,13 @@ The site is served at `j.zills.io`, the custom domain on the owner's user site, 
 
 | Ecosystem | Directory | Schedule |
 |---|---|---|
-| NuGet packages | `/` | Weekly |
+| NuGet packages | `/test/*`, `/kubernetes/operator`, `/kubernetes/service`, `/samples/*/*` | Weekly, grouped (`test`, `kubeops`, `microsoft`) |
 | GitHub Actions | `/` | Weekly |
+| Docker | `/kubernetes/operator`, `/kubernetes/service` | Weekly |
 | npm | `/client/lib` | Weekly |
-| npm | `/client/sample` | Weekly |
 
 The samples under `/samples` deliberately have no npm entry: their only dependency is a
 `file:` link to `client/lib`, so there is nothing external to pin and no lockfile is
 committed. `sample-builds` keeps them honest instead.
 
-NuGet updates cover packages declared in `src/HmacManager/HmacManager.csproj` (e.g., `System.Runtime.Caching`). GitHub Actions updates cover the action versions pinned across all workflow files (e.g., `actions/checkout`, `actions/setup-dotnet`, `supercharge/redis-github-action`).
+NuGet's `directory` is not recursive and there is no root solution, so the old single `/` entry matched no project and NuGet updates never ran; each project directory is listed instead. `src/` is excluded on purpose: a library's `PackageReference` is the floor its consumers are forced up to, so it is raised when the library needs it, not on a schedule. Security updates are not governed by `dependabot.yml` and still reach `src/`. GitHub Actions updates cover the action versions pinned across all workflow files (e.g., `actions/checkout`, `actions/setup-dotnet`, `supercharge/redis-github-action`).

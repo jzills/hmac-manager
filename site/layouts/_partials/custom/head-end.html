@@ -17,3 +17,32 @@
   {{- $theme := . | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $theme.RelPermalink }}" integrity="{{ $theme.Data.Integrity }}" />
 {{- end }}
+
+{{- /*
+  The chrome and footer stylesheets every project docs site shares: the
+  typefaces, the light/dark button and the footer. Linked rather than
+  @import-ed from custom.css: Hextra runs that file through its Tailwind
+  build, which leaves a plain @import as a literal for a URL nothing
+  publishes. custom.css maps their --oss-* colors onto this site's.
+*/ -}}
+{{- range slice "css/oss-chrome.css" "css/oss-footer.css" }}
+  {{- with resources.Get . }}
+    {{- $css := . | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
+  {{- end }}
+{{- end }}
+
+{{- /* The typefaces every project docs site is set in; see the partial. */ -}}
+{{- partial "oss/fonts.html" . -}}
+
+{{- /* The landing page's install tabs and copy buttons; see the scripts.
+       Deferred: the buttons ship hidden, and the panel reads correctly as
+       a grid without either. */ -}}
+{{- if .IsHome }}
+  {{- range slice "js/hm-install.js" "js/hm-copy.js" }}
+    {{- with resources.Get . }}
+      {{- $js := . | minify | fingerprint }}
+  <script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+    {{- end }}
+  {{- end }}
+{{- end }}
