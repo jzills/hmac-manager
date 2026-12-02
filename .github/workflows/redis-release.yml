@@ -45,6 +45,7 @@ jobs:
     needs: test
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,11 +85,21 @@ jobs:
           -p:RedisPackageVersion=${{ steps.version.outputs.value }}
           --output ./nupkg
 
+      # Trusted Publishing: GitHub's OIDC token is exchanged for a NuGet API key
+      # that lasts an hour and is good for one push, so there is no long-lived
+      # key to rotate (nuget.org caps those at 30 days). The nuget.org policy
+      # names this repository, this workflow file and the `release` environment.
+      - name: Log in to NuGet
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet
         working-directory: ./src/HmacManager.StackExchangeRedis
         run: >
           dotnet nuget push ./nupkg/*.nupkg
-          --api-key ${{ secrets.NUGET_API_KEY }}
+          --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 
