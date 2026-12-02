@@ -20,11 +20,17 @@ on:
     paths:
       - "site/**"
       - "assets/**"
+      # The Releases page renders these (hugo.toml mounts ../release-notes), and
+      # they reach develop through release back-merges that touch nothing else.
+      - "release-notes/**"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
       - "assets/**"
+      # The Releases page renders these (hugo.toml mounts ../release-notes), and
+      # they reach develop through release back-merges that touch nothing else.
+      - "release-notes/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
