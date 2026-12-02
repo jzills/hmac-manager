@@ -10,7 +10,6 @@ so they verify against an
 | Directory | What it is |
 | --- | --- |
 | [`lib/`](lib/) | The published package — source, tests, and the npm README |
-| [`sample/`](sample/) | A small Node consumer that installs the built tarball |
 
 ```bash
 npm install hmac-manager
