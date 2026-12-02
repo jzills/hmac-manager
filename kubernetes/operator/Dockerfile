@@ -4,7 +4,7 @@
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /repo
 COPY ["kubernetes/operator/HmacManager.Operator.csproj", "kubernetes/operator/"]
 COPY ["src/HmacManager/HmacManager.csproj", "src/HmacManager/"]
