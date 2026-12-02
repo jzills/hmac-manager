@@ -14,6 +14,7 @@
     <!-- Source generator: keep it local to this project so its generated registration code
          does not flow into (and collide within) projects that reference the operator. -->
     <PackageReference Include="KubeOps.Generator" Version="11.5.0" PrivateAssets="all" />
+    <PackageReference Include="System.Runtime.Caching" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
