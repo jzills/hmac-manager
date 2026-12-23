@@ -738,8 +738,12 @@ and &lt;code&gt;environment&lt;/code&gt;. The rest of this section is for runnin
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;Policies come from a JSON file mounted at &lt;code&gt;/etc/hmac-manager/config.json&lt;/code&gt;,
-which is the same shape as the
+&lt;p&gt;Policies come from a mounted JSON file.
+The operator publishes &lt;code&gt;/etc/hmac-manager/secrets/policies.json&lt;/code&gt;, which includes
+the private keys, and the service reads nothing else when that file is there.
+Without it, the service reads &lt;code&gt;/etc/hmac-manager/config.json&lt;/code&gt; and takes each
+private key from its own file under &lt;code&gt;/etc/hmac-manager/secrets&lt;/code&gt;.
+Both JSON files have the same shape as the
 &lt;a href="../../reference/configuration-schema/"&gt;configuration schema&lt;/a&gt; the .NET library
 binds:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
@@ -773,11 +777,11 @@ data-copied-label="Copied!"
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
-&lt;p&gt;Private keys are injected separately, as environment variables
-(&lt;code&gt;HmacManager__0__Keys__PrivateKey&lt;/code&gt; and so on), and must never be written into
-the config file. Under Helm the
-&lt;a href="../hmacpolicy-crd/"&gt;operator&lt;/a&gt; maintains both the file and those variables from
-&lt;code&gt;HmacPolicy&lt;/code&gt; resources, sourcing keys from Secrets.&lt;/p&gt;
+&lt;p&gt;The &lt;code&gt;config.json&lt;/code&gt; file comes from a ConfigMap, so never write a private key into it.
+Mount each key as a file under &lt;code&gt;/etc/hmac-manager/secrets&lt;/code&gt;, or set it as an
+environment variable, named &lt;code&gt;HmacManager__0__Keys__PrivateKey&lt;/code&gt; and so on.
+The &lt;code&gt;policies.json&lt;/code&gt; file does contain the keys, so it belongs in a Secret, which
+is where the &lt;a href="../hmacpolicy-crd/"&gt;operator&lt;/a&gt; puts it.&lt;/p&gt;
 &lt;/div&gt;
 &lt;h2&gt;Development signing endpoint&lt;span class="hx:absolute hx:-mt-20" id="development-signing-endpoint"&gt;&lt;/span&gt;
 &lt;a href="#development-signing-endpoint" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Setting &lt;code&gt;environment: Development&lt;/code&gt; activates a &lt;code&gt;/sign&lt;/code&gt; helper on port 8081.
@@ -2621,7 +2625,11 @@ escape hatch with sharp edges — see
 &lt;code&gt;values.policies&lt;/code&gt;, and you can also create them directly — the resource is the
 source of truth either way.&lt;/p&gt;
 &lt;p&gt;An operator deployed by the chart watches them and reconciles them into the
-aggregate ConfigMap and Secret that the verifier pods mount.&lt;/p&gt;
+aggregate Secret that the verifier pods mount.
+The Secret holds every policy together with its private key in one file,
+&lt;code&gt;policies.json&lt;/code&gt;, so a verifier never reads a policy with another policy&amp;rsquo;s key.&lt;/p&gt;
+&lt;p&gt;The operator also writes the ConfigMap and the per-policy key files that
+verifiers older than v0.7.0 read.&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nt"&gt;apiVersion&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="l"&gt;hmac-manager.io/v1alpha1&lt;/span&gt;&lt;span class="w"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nt"&gt;kind&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="l"&gt;HmacPolicy&lt;/span&gt;&lt;span class="w"&gt;
@@ -2772,7 +2780,7 @@ data-copied-label="Copied!"
 is &lt;code&gt;Invalid&lt;/code&gt; — a missing Secret, an unparseable key, an algorithm that is not
 one of the permitted values.&lt;/p&gt;
 &lt;h2&gt;Changes take effect without a restart&lt;span class="hx:absolute hx:-mt-20" id="changes-take-effect-without-a-restart"&gt;&lt;/span&gt;
-&lt;a href="#changes-take-effect-without-a-restart" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The operator updates the ConfigMap and Secret; each verifier pod picks the
+&lt;a href="#changes-take-effect-without-a-restart" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The operator updates the Secret; each verifier pod picks the
 change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing &lt;code&gt;privateKeySecretRef&lt;/code&gt;
 at a new one.&lt;/p&gt;
@@ -2807,7 +2815,7 @@ is not meant to run standalone.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Operator__ConfigMapName&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;Name of the aggregate ConfigMap the verifier mounts&lt;/td&gt;
+&lt;td&gt;Name of the aggregate ConfigMap, read by older verifiers&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Operator__SecretName&lt;/code&gt;&lt;/td&gt;
