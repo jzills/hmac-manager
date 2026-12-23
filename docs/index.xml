@@ -2784,6 +2784,10 @@ one of the permitted values.&lt;/p&gt;
 change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing &lt;code&gt;privateKeySecretRef&lt;/code&gt;
 at a new one.&lt;/p&gt;
+&lt;p&gt;The operator also rereads the referenced Secrets every 30 seconds.
+A policy created before its Secret becomes &lt;code&gt;Ready&lt;/code&gt; once the Secret exists, and a
+key changed inside the same Secret is picked up without editing the policy.
+Deleting the Secret makes the policy &lt;code&gt;Invalid&lt;/code&gt;, and its requests are refused.&lt;/p&gt;
 &lt;p&gt;Deleting the last policy is picked up the same way, and the verifier then
 refuses every request.
 A verifier that starts before any policy exists does the same until one arrives.&lt;/p&gt;
@@ -3548,11 +3552,14 @@ data-copied-label="Copied!"
 signature mismatch on every request: you sign &lt;code&gt;/orders&lt;/code&gt;, the server verifies
 against &lt;code&gt;https://api.example.com/orders&lt;/code&gt;, and the authority segment of the
 &lt;a href="../../concepts/signing-content/"&gt;signing content&lt;/a&gt; does not match. Signing a
-relative URI throws &lt;code&gt;AbsoluteUriException&lt;/code&gt; rather than producing that quietly.&lt;/p&gt;
+relative URI fails with an &lt;code&gt;AbsoluteUriException&lt;/code&gt; rather than producing that
+quietly.&lt;/p&gt;
 &lt;h2&gt;Failures&lt;span class="hx:absolute hx:-mt-20" id="failures"&gt;&lt;/span&gt;
 &lt;a href="#failures" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;If a request cannot be signed, the handler throws &lt;code&gt;HmacSigningException&lt;/code&gt; rather
 than sending an unsigned request. The reason is logged first — event 1001 for a
-signing that produced no HMAC, event 1003 for the abandoned request.&lt;/p&gt;
+signing that produced no HMAC, event 1003 for the abandoned request. The
+exception&amp;rsquo;s &lt;code&gt;InnerException&lt;/code&gt; is the cause.&lt;/p&gt;
+&lt;p&gt;If you call &lt;code&gt;SignAsync&lt;/code&gt; yourself, it throws the cause directly.&lt;/p&gt;
 &lt;p&gt;The most common cause is a scheme header that is not on the request yet:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-csharp" data-lang="csharp"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kt"&gt;var&lt;/span&gt; &lt;span class="n"&gt;request&lt;/span&gt; &lt;span class="p"&gt;=&lt;/span&gt; &lt;span class="k"&gt;new&lt;/span&gt; &lt;span class="nc"&gt;HttpRequestMessage&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;HttpMethod&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Get&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s"&gt;&amp;#34;/orders&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
@@ -3573,7 +3580,13 @@ data-copied-label="Copied!"
 &lt;p&gt;Scheme headers must be present before &lt;code&gt;Send&lt;/code&gt; or &lt;code&gt;SendAsync&lt;/code&gt;. The handler signs
 what it is given; a header added later is not covered by the signature and the
 verifier will reject the request.&lt;/p&gt;
-&lt;/div&gt;</description></item><item><title>Nonce and replay</title><link>https://j.zills.io/hmac-manager/docs/concepts/nonce-and-replay/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/concepts/nonce-and-replay/</guid><description>
+&lt;/div&gt;
+&lt;h2&gt;Retries&lt;span class="hx:absolute hx:-mt-20" id="retries"&gt;&lt;/span&gt;
+&lt;a href="#retries" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;A retry handler can go on either side of the signing handler.
+Put it outside, by adding it before &lt;code&gt;AddHmacHttpMessageHandler&lt;/code&gt;, so that each
+attempt is signed again.
+Inside, every attempt sends the same nonce, so the server refuses a retry of a
+request it has already verified.&lt;/p&gt;</description></item><item><title>Nonce and replay</title><link>https://j.zills.io/hmac-manager/docs/concepts/nonce-and-replay/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/concepts/nonce-and-replay/</guid><description>
 &lt;p&gt;A valid signature stays valid. Without something else in play, anyone who
 captures a signed request can send it again and it will verify — the signature
 is still correct, because nothing about it has changed.&lt;/p&gt;
