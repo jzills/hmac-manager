@@ -52,6 +52,7 @@ No field can contain a line break, and signing one that does fails.
 Two different requests therefore never share the same content.
 
 A header sent more than once is signed as all of its values joined with `, `, which is how `HttpClient` and `fetch` send them.
+The .NET library joins `User-Agent` with a space and `Cookie` with `; ` instead, as `HttpClient` does.
 
 ## The earlier format
 

@@ -95,6 +95,25 @@ internal static class HttpRequestHeadersExtensions
     /// them, as they are sent, so one added on the way is noticed. They are read without parsing,
     /// which would rewrite the value of a header .NET knows.
     /// </remarks>
+    /// <summary>
+    /// Copies the headers exactly as they are, to be read from without changing the originals.
+    /// </summary>
+    /// <remarks>
+    /// Enumerating headers, or reading one that .NET has a type for, parses it and leaves it in
+    /// .NET's own spelling: <c>text/html;q=0.8</c> becomes <c>text/html; q=0.8</c>. Format 2 signs
+    /// the text as it was sent, so a request read that way would verify only once.
+    /// </remarks>
+    internal static HttpRequestHeaders Copy(this HttpRequestHeaders headers)
+    {
+        var copy = new HttpRequestMessage().Headers;
+        foreach (var header in headers.NonValidated)
+        {
+            copy.TryAddWithoutValidation(header.Key, header.Value);
+        }
+
+        return copy;
+    }
+
     private static bool TryGetSignedValue(
         this HttpRequestHeaders headers, string name, int signingFormat, out string? value)
     {

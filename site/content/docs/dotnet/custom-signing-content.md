@@ -29,7 +29,8 @@ The delegate receives a `SigningContentContext` and returns the string to hash.
 | `HeaderValues` | `IReadOnlyCollection<HeaderValue>` |
 | `ContentHash` | `string?` |
 
-[Signing formats](../../concepts/signing-content/#moving-to-format-2) do not apply to such a policy, so upgrading to v3.0.0 does not change its signatures.
+[Signing formats](../../concepts/signing-content/#moving-to-format-2) do not apply to such a policy, so upgrading to v3.0.0 does not change how its content is built.
+The one value that can differ is `context.ContentHash`, for a body that is not plain UTF-8 text: see [what each side normalizes](../../concepts/signing-content/#what-each-side-normalizes).
 
 {{% hm-note kind="warn" %}}
 Nothing is added for you. The default builder includes the nonce and the

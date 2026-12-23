@@ -21,6 +21,11 @@ public class HmacSignatureProvider : IHmacSignatureProvider
     public HmacSignatureProvider(HmacSignatureProviderOptions options) => Options = options;
 
     /// <summary>
+    /// Whether the signing content comes from an application's own builder.
+    /// </summary>
+    internal bool HasCustomSigningContent => Options.SigningContentBuilder.IsCustom;
+
+    /// <summary>
     /// Computes the HMAC signature for the provided signing content.
     /// </summary>
     /// <param name="signingContent">The content to sign.</param>
