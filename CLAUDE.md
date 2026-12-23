@@ -236,7 +236,7 @@ The per-artifact release pipelines (`release.yml` for the NuGet package, `redis-
 #### `service-tests`
 1. Checks out the repository.
 2. Installs .NET `8.0.x` and `10.0.x`.
-3. Restores, builds and runs `test/HmacManager.Kubernetes.Tests`: the ext-authz service's own startup through `WebApplicationFactory<Program>`, asserting which nonce cache it wires up with and without `ConnectionStrings:Redis`. Resolving the cache does not connect, so no Redis is needed. It runs as `Production`, because `appsettings.Development.json` carries a placeholder policy whose empty public key fails validation.
+3. Restores, builds and runs `test/HmacManager.Kubernetes.Tests`: the ext-authz service's own startup through `WebApplicationFactory<Program>`, asserting which nonce cache it wires up with and without `ConnectionStrings:Redis`. Resolving the cache does not connect, so no Redis is needed. It runs as `Production`, as a pod does by default.
 
 This is also the only PR job that compiles `kubernetes/service` outside `kubernetes-pr.yml`'s e2e run, which is skipped unless `kubernetes/**`, `src/**` or the workflow itself changed. `service-release.yml` runs it, and the Redis package suite the image ships, before publishing.
 

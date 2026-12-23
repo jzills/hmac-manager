@@ -21,7 +21,7 @@ public static class PolicyValidation
     /// </returns>
     public static (bool IsValid, string? Message) Validate(
         string name, string publicKey, string? privateKey, IReadOnlyList<ResolvedScheme> schemes,
-        int clockSkewInSeconds = 0, int minimumSigningFormat = 1)
+        long clockSkewInSeconds = 0, long minimumSigningFormat = 1, long nonceMaxAgeInSeconds = 60)
     {
         if (string.IsNullOrWhiteSpace(privateKey))
         {
@@ -33,6 +33,23 @@ public static class PolicyValidation
             return (false, $"publicKey \"{publicKey}\" is not a valid GUID.");
         }
 
+        // The resource holds them as 64-bit numbers, which is all the API server limits them to: a
+        // narrower type there would fail to read the whole list of policies over one of them.
+        if (nonceMaxAgeInSeconds is < 1 or > int.MaxValue)
+        {
+            return (false, $"nonce.maxAgeInSeconds must be between 1 and {int.MaxValue}.");
+        }
+
+        if (clockSkewInSeconds is < 0 or > int.MaxValue)
+        {
+            return (false, $"clockSkewInSeconds must be between 0 and {int.MaxValue}.");
+        }
+
+        if (minimumSigningFormat is < 1 or > 2)
+        {
+            return (false, "minimumSigningFormat must be 1 or 2.");
+        }
+
         try
         {
             AddSchemes(name, schemes);
@@ -40,8 +57,8 @@ public static class PolicyValidation
             new HmacPolicyCollection().Add(new HmacPolicy(name)
             {
                 Keys = new KeyCredentials { PublicKey = parsedPublicKey, PrivateKey = privateKey },
-                ClockSkewInSeconds = clockSkewInSeconds,
-                MinimumSigningFormat = minimumSigningFormat,
+                ClockSkewInSeconds = (int)clockSkewInSeconds,
+                MinimumSigningFormat = (int)minimumSigningFormat,
             });
 
             return (true, null);

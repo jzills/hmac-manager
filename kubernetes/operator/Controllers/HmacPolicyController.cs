@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text;
 using HmacManager.Operator.Diagnostics;
 using HmacManager.Operator.Entities;
@@ -98,6 +99,7 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
     {
         var policies = await _client.ListAsync<V1HmacPolicy>(@namespace, cancellationToken: cancellationToken);
         var resolved = new List<ResolvedPolicy>();
+        var statuses = new List<(V1HmacPolicy Policy, string Phase, string? Message)>();
 
         // Iterate in list order. PolicyConfigRenderer imposes the canonical ordering that aligns the
         // config array with the key-file indices, so there is no need to sort here as well.
@@ -106,7 +108,7 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
             var (privateKey, logUnresolved) = await ResolvePrivateKeyAsync(policy, @namespace, cancellationToken);
             var (isValid, message) = PolicyValidation.Validate(
                 policy.Metadata.Name, policy.Spec.PublicKey, privateKey, PolicyMapper.ToResolvedSchemes(policy),
-                policy.Spec.ClockSkewInSeconds, policy.Spec.MinimumSigningFormat);
+                policy.Spec.ClockSkewInSeconds, policy.Spec.MinimumSigningFormat, policy.Spec.Nonce.MaxAgeInSeconds);
 
             if (isValid)
             {
@@ -118,7 +120,7 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
                 OperatorLog.PolicyInvalid(_logger, policy.Metadata.Name, @namespace, message);
             }
 
-            await UpdateStatusIfChangedAsync(policy, isValid ? "Ready" : "Invalid", isValid ? null : message, cancellationToken);
+            statuses.Add((policy, isValid ? "Ready" : "Invalid", isValid ? null : message));
         }
 
         var rendered = _renderer.Render(resolved);
@@ -127,6 +129,9 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         // verifiers older than policies.json, which pair it with the Secret's key files.
         await SaveSecretAsync(@namespace, rendered, cancellationToken);
         await SaveConfigMapAsync(@namespace, rendered.ConfigJson, cancellationToken);
+
+        // Only now, so that a policy is not reported as Ready before a verifier can read it.
+        await UpdateStatusesAsync(statuses, cancellationToken);
 
         // Rewritten above even when nothing changed, which restores either object if it was edited or
         // deleted. The API server ignores an update that changes nothing.
@@ -165,6 +170,29 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         }
 
         return (Encoding.UTF8.GetString(value), null);
+    }
+
+    /// <summary>
+    /// Writes every status before reporting that one failed, so a conflict on one policy does not
+    /// leave the others out of date. The failure still fails the reconcile, which is then retried.
+    /// </summary>
+    private async Task UpdateStatusesAsync(
+        IEnumerable<(V1HmacPolicy Policy, string Phase, string? Message)> statuses, CancellationToken cancellationToken)
+    {
+        ExceptionDispatchInfo? failure = null;
+        foreach (var (policy, phase, message) in statuses)
+        {
+            try
+            {
+                await UpdateStatusIfChangedAsync(policy, phase, message, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                failure ??= ExceptionDispatchInfo.Capture(exception);
+            }
+        }
+
+        failure?.Throw();
     }
 
     private async Task UpdateStatusIfChangedAsync(V1HmacPolicy policy, string phase, string? message, CancellationToken cancellationToken)

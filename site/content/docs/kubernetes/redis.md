@@ -65,7 +65,7 @@ development cluster, or something genuinely running one pod.
 
 Setting `redis.enabled=true` on an existing release starts Redis and restarts
 the verifier, but the policies it reads still say `Memory` until the operator
-has rendered them again and the kubelet has delivered the new ConfigMap,
+has rendered them again and the kubelet has delivered the new Secret,
 typically within a minute or two. The verifier then reloads them (event 1211)
 and claims nonces in Redis from there on.
 

@@ -20,8 +20,7 @@ public class Test_ChunkedBody
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            // As a pod runs: appsettings.Development.json carries a placeholder policy whose
-            // empty public key fails validation.
+            // As a pod runs, without the sign port that Development opens.
             builder.UseEnvironment("Production");
 
             builder.UseSetting("HmacManager:0:Name", "MyPolicy");
@@ -49,6 +48,18 @@ public class Test_ChunkedBody
         var response = await client.PostAsync("/api/orders", new StringContent(body, Encoding.UTF8, "application/json"));
 
         Assert.That((int)response.StatusCode, Is.EqualTo(200));
+    }
+
+    [TestCase("/files/report.pdf")]
+    [TestCase("/api/v1.2")]
+    [TestCase("/.well-known/a.b")]
+    [TestCase("/")]
+    public async Task Test_ASignedRequest_IsAllowed_WhateverItsPathLooksLike(string path)
+    {
+        var hmacManager = _factory.Services.GetRequiredService<IHmacManagerFactory>().Create("MyPolicy")!;
+        using var client = _factory.CreateDefaultClient(new HmacDelegatingHandler(hmacManager));
+
+        Assert.That((int)(await client.GetAsync(path)).StatusCode, Is.EqualTo(200));
     }
 
     private sealed class RechunkHandler : DelegatingHandler

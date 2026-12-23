@@ -1,5 +1,6 @@
 using HmacManager.Components;
 using HmacManager.Mvc;
+using HmacManager.Policies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -41,6 +42,15 @@ public class Test_NoPolicies
             Assert.That((int)unsigned.StatusCode, Is.EqualTo(403));
             Assert.That((int)unknownPolicy.StatusCode, Is.EqualTo(403));
         });
+    }
+
+    [Test]
+    public void Test_InDevelopment_ThereAreNoPoliciesEither()
+    {
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+
+        Assert.That(factory.Services.GetRequiredService<IHmacPolicyCollection>().Values, Is.Empty);
     }
 
     [Test]
