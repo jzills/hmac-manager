@@ -1477,6 +1477,9 @@ it. In .NET, signing a request that is missing one fails; in the TypeScript
 client, &lt;code&gt;sign&lt;/code&gt; returns &lt;code&gt;isSuccess: false&lt;/code&gt; rather than throwing — with the cause
 on &lt;code&gt;result.error&lt;/code&gt; — so a missing header is silent unless you check the result.&lt;/p&gt;
 &lt;/div&gt;
+&lt;p&gt;In .NET, a scheme cannot name a header that describes the body, such as &lt;code&gt;Content-Type&lt;/code&gt; or &lt;code&gt;Content-Length&lt;/code&gt;.
+&lt;code&gt;HttpClient&lt;/code&gt; keeps those apart from the request&amp;rsquo;s own headers, so signing fails as if the header were missing.
+The body itself is always covered by the signature.&lt;/p&gt;
 &lt;h2&gt;Headers become claims&lt;span class="hx:absolute hx:-mt-20" id="headers-become-claims"&gt;&lt;/span&gt;
 &lt;a href="#headers-become-claims" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;On the .NET side, when a request authenticates, each scheme header is added to
 the &lt;code&gt;ClaimsPrincipal&lt;/code&gt;. By default the claim type is the header&amp;rsquo;s own name; pass
@@ -2507,7 +2510,8 @@ data-copied-label="Copied!"
 The &lt;code&gt;2.&lt;/code&gt; tells the verifier which format was signed.&lt;/p&gt;
 &lt;p&gt;No field can contain a line break, and signing one that does fails.
 Two different requests therefore never share the same content.&lt;/p&gt;
-&lt;p&gt;A header sent more than once is signed as all of its values joined with &lt;code&gt;, &lt;/code&gt;, which is how &lt;code&gt;HttpClient&lt;/code&gt; and &lt;code&gt;fetch&lt;/code&gt; send them.&lt;/p&gt;
+&lt;p&gt;A header sent more than once is signed as all of its values joined with &lt;code&gt;, &lt;/code&gt;, which is how &lt;code&gt;HttpClient&lt;/code&gt; and &lt;code&gt;fetch&lt;/code&gt; send them.
+The .NET library joins &lt;code&gt;User-Agent&lt;/code&gt; with a space and &lt;code&gt;Cookie&lt;/code&gt; with &lt;code&gt;; &lt;/code&gt; instead, as &lt;code&gt;HttpClient&lt;/code&gt; does.&lt;/p&gt;
 &lt;h2&gt;The earlier format&lt;span class="hx:absolute hx:-mt-20" id="the-earlier-format"&gt;&lt;/span&gt;
 &lt;a href="#the-earlier-format" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Versions before v3.0.0 of the .NET library and the TypeScript client sign format 1, and send the signature without a prefix.
 It joins its segments with &lt;code&gt;:&lt;/code&gt; in this order:&lt;/p&gt;
@@ -4695,7 +4699,7 @@ more specific than the default.&lt;/p&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-csharp" data-lang="csharp"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;OnAuthenticationFailureAsync&lt;/span&gt; &lt;span class="p"&gt;=&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;context&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;hmacResult&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;{&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="c1"&gt;// hmacResult carries the Hmac that was computed, where one could be&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="n"&gt;Task&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;FromResult&lt;/span&gt;&lt;span class="p"&gt;&amp;lt;&lt;/span&gt;&lt;span class="n"&gt;Exception&lt;/span&gt;&lt;span class="p"&gt;&amp;gt;(&lt;/span&gt;&lt;span class="k"&gt;new&lt;/span&gt; &lt;span class="nc"&gt;HmacAuthenticationException&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s"&gt;&amp;#34;rejected&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;Task&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;FromResult&lt;/span&gt;&lt;span class="p"&gt;&amp;lt;&lt;/span&gt;&lt;span class="n"&gt;Exception&lt;/span&gt;&lt;span class="p"&gt;&amp;gt;(&lt;/span&gt;&lt;span class="k"&gt;new&lt;/span&gt; &lt;span class="nc"&gt;HmacAuthenticationException&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s"&gt;&amp;#34;rejected&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
 class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
@@ -5353,7 +5357,8 @@ data-copied-label="Copied!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;&lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;Signing formats&lt;/a&gt; do not apply to such a policy, so upgrading to v3.0.0 does not change its signatures.&lt;/p&gt;
+&lt;p&gt;&lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;Signing formats&lt;/a&gt; do not apply to such a policy, so upgrading to v3.0.0 does not change how its content is built.
+The one value that can differ is &lt;code&gt;context.ContentHash&lt;/code&gt;, for a body that is not plain UTF-8 text: see &lt;a href="../../concepts/signing-content/#what-each-side-normalizes"&gt;what each side normalizes&lt;/a&gt;.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Nothing is added for you. The default builder includes the nonce and the
 timestamp because those are what make a signature single-use and short-lived —
