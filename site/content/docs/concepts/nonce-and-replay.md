@@ -68,6 +68,9 @@ Minutes, not hours. The chart defaults to 60 seconds.
 | Deployment | a single instance | multiple instances, with the concurrency limitation above | multiple instances |
 
 {{% hm-note kind="warn" %}}
+The in-memory cache holds nothing but nonces and is separate from the
+application's `IMemoryCache`, so a size limit there does not affect it.
+
 The in-memory cache is per process. Behind a load balancer with two instances,
 a replayed request that lands on the instance that has not seen the nonce is
 accepted — so the protection quietly does nothing. Any multi-instance

@@ -8,9 +8,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services
-    // HmacManager does not register cache services itself, and UseMemoryCache
-    // below resolves IMemoryCache from the container.
-    .AddMemoryCache()
     .AddAuthentication()
     .AddHmac(options =>
     {
