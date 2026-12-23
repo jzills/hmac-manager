@@ -23,6 +23,7 @@ public class MappingAndValidationTests
                 SigningHash = SigningHashAlgorithm.HMACSHA512,
             },
             Nonce = new V1HmacPolicy.NonceSpec { MaxAgeInSeconds = 45 },
+            ClockSkewInSeconds = 5,
             Schemes =
             {
                 new V1HmacPolicy.SchemeSpec
@@ -47,6 +48,7 @@ public class MappingAndValidationTests
         Assert.AreEqual("SHA512", resolved.ContentHashAlgorithm);
         Assert.AreEqual("HMACSHA512", resolved.SigningHashAlgorithm);
         Assert.AreEqual(45, resolved.NonceMaxAgeInSeconds);
+        Assert.AreEqual(5, resolved.ClockSkewInSeconds);
         Assert.AreEqual(1, resolved.Schemes.Count);
         Assert.AreEqual("UserContext", resolved.Schemes[0].Name);
         Assert.AreEqual("X-UserId", resolved.Schemes[0].Headers[0].Name);
@@ -118,6 +120,18 @@ public class MappingAndValidationTests
 
         Assert.IsFalse(isValid);
         Assert.That(message, Does.Contain("Same"));
+    }
+
+    [TestCase(0, true)]
+    [TestCase(5, true)]
+    [TestCase(-1, false)]
+    public void Validate_rejects_a_negative_clock_skew(int clockSkewInSeconds, bool expected)
+    {
+        // The CRD does too, but a verifier refuses every policy over this one, so it is checked here as well.
+        var (isValid, message) = PolicyValidation.Validate(
+            "payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"), [], clockSkewInSeconds);
+
+        Assert.AreEqual(expected, isValid, message);
     }
 
     private static (bool IsValid, string? Message) ValidateSchemes(params ResolvedScheme[] schemes) =>

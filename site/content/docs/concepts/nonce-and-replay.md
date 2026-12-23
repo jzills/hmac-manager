@@ -71,6 +71,7 @@ policy.UseClockSkew(clockSkewInSeconds: 5);
 
 In a .NET configuration file, set `"ClockSkewInSeconds": 5` on the policy, beside its `Name`.
 In the TypeScript client, set `clockSkewInSeconds: 5` on the policy.
+In Kubernetes, set `clockSkewInSeconds: 5` in the [`HmacPolicy`](../../kubernetes/hmacpolicy-crd/) spec or on the policy in the chart's values.
 
 The verifier then accepts a request dated up to 5 seconds ahead of its own clock.
 The setting defaults to `0`, cannot be negative, and has no effect on signing.

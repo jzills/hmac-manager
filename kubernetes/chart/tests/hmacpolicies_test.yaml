@@ -55,6 +55,7 @@ tests:
             signingHash: HMACSHA512
           nonce:
             maxAgeInSeconds: 120
+          clockSkewInSeconds: 5
           schemes:
             - name: UserContext
               headers:
@@ -71,11 +72,24 @@ tests:
           path: spec.nonce.maxAgeInSeconds
           value: 120
       - equal:
+          path: spec.clockSkewInSeconds
+          value: 5
+      - equal:
           path: spec.schemes[0].name
           value: UserContext
       - equal:
           path: spec.schemes[0].headers[0].name
           value: X-UserId
+
+  - it: rejects a negative clock skew
+    set:
+      policies:
+        - name: payments-api
+          publicKey: "00000000-0000-0000-0000-000000000001"
+          clockSkewInSeconds: -1
+    asserts:
+      - failedTemplate:
+          errorPattern: clockSkewInSeconds
 
   - it: renders one document per policy
     set:

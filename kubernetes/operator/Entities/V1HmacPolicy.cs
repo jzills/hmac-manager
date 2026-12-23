@@ -29,6 +29,9 @@ public sealed class V1HmacPolicy : CustomKubernetesEntity<V1HmacPolicy.PolicySpe
 
         public NonceSpec Nonce { get; set; } = new();
 
+        /// <summary>How far ahead of the verifier's clock a request may be dated, in seconds.</summary>
+        public int ClockSkewInSeconds { get; set; }
+
         public List<SchemeSpec> Schemes { get; set; } = new();
     }
 

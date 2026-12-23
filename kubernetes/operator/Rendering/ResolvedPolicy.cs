@@ -12,7 +12,8 @@ public sealed record ResolvedPolicy(
     string ContentHashAlgorithm,
     string SigningHashAlgorithm,
     int NonceMaxAgeInSeconds,
-    IReadOnlyList<ResolvedScheme> Schemes);
+    IReadOnlyList<ResolvedScheme> Schemes,
+    int ClockSkewInSeconds = 0);
 
 public sealed record ResolvedScheme(string Name, IReadOnlyList<ResolvedHeader> Headers);
 

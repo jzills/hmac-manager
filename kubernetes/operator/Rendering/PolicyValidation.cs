@@ -8,9 +8,10 @@ namespace HmacManager.Operator.Rendering;
 /// pods enforce). This keeps "what is a valid policy" defined in exactly one place.
 /// </summary>
 /// <remarks>
-/// Schemes matter beyond their own policy: a verifier refuses its whole configuration over a
-/// duplicate scheme name, so a policy with one must never be published. It drops a scheme with no
-/// headers silently, which would leave the policy looking usable when that scheme is not.
+/// Schemes and the clock skew matter beyond their own policy: a verifier refuses its whole
+/// configuration over a duplicate scheme name or a negative clock skew, so a policy with either
+/// must never be published. It drops a scheme with no headers silently, which
+/// would leave the policy looking usable when that scheme is not.
 /// </remarks>
 public static class PolicyValidation
 {
@@ -19,7 +20,8 @@ public static class PolicyValidation
     /// resource's <c>.status</c>.
     /// </returns>
     public static (bool IsValid, string? Message) Validate(
-        string name, string publicKey, string? privateKey, IReadOnlyList<ResolvedScheme> schemes)
+        string name, string publicKey, string? privateKey, IReadOnlyList<ResolvedScheme> schemes,
+        int clockSkewInSeconds = 0)
     {
         if (string.IsNullOrWhiteSpace(privateKey))
         {
@@ -38,6 +40,7 @@ public static class PolicyValidation
             new HmacPolicyCollection().Add(new HmacPolicy(name)
             {
                 Keys = new KeyCredentials { PublicKey = parsedPublicKey, PrivateKey = privateKey },
+                ClockSkewInSeconds = clockSkewInSeconds,
             });
 
             return (true, null);
