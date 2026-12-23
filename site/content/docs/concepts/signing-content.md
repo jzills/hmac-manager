@@ -82,6 +82,7 @@ A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.
 | .NET builder | `policy.UseSigningFormat(1)` | `policy.UseMinimumSigningFormat(2)` |
 | .NET configuration | `"SigningFormat": 1` | `"MinimumSigningFormat": 2` |
 | TypeScript policy | `signingFormat: 1` | `minimumSigningFormat: 2` |
+| [`HmacPolicy`](../../kubernetes/hmacpolicy-crd/) spec and chart values | — | `minimumSigningFormat: 2` |
 
 To see whether anything still signs format 1, look at the `hmac_manager.signing_format` tag on the [verifications metric](../../reference/metrics/).
 In TypeScript, read `result.hmac.signingFormat` after a successful `verify`.

@@ -13,7 +13,8 @@ public sealed record ResolvedPolicy(
     string SigningHashAlgorithm,
     int NonceMaxAgeInSeconds,
     IReadOnlyList<ResolvedScheme> Schemes,
-    int ClockSkewInSeconds = 0);
+    int ClockSkewInSeconds = 0,
+    int MinimumSigningFormat = 1);
 
 public sealed record ResolvedScheme(string Name, IReadOnlyList<ResolvedHeader> Headers);
 

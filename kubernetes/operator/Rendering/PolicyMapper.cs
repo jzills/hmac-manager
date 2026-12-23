@@ -17,7 +17,8 @@ public static class PolicyMapper
             SigningHashAlgorithm: cr.Spec.Algorithms.SigningHash.ToString(),
             NonceMaxAgeInSeconds: cr.Spec.Nonce.MaxAgeInSeconds,
             Schemes: ToResolvedSchemes(cr),
-            ClockSkewInSeconds: cr.Spec.ClockSkewInSeconds);
+            ClockSkewInSeconds: cr.Spec.ClockSkewInSeconds,
+            MinimumSigningFormat: cr.Spec.MinimumSigningFormat);
 
     public static IReadOnlyList<ResolvedScheme> ToResolvedSchemes(V1HmacPolicy cr) =>
         cr.Spec.Schemes

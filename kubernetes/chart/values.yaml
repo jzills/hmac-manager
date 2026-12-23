@@ -71,6 +71,7 @@ metrics:
 #   algorithms.signingHash  — HMACSHA1 | HMACSHA256 | HMACSHA512 (default: HMACSHA256)
 #   nonce.maxAgeInSeconds   — integer >= 1                  (default: 60)
 #   clockSkewInSeconds      — integer >= 0                  (default: 0)
+#   minimumSigningFormat    — 1 | 2                         (default: 1)
 #   schemes                 — list of named header sets     (default: none)
 #
 # Example:

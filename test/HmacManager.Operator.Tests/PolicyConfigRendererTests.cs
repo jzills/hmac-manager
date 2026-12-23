@@ -119,6 +119,29 @@ public class PolicyConfigRendererTests
         Assert.AreEqual(clockSkewInSeconds != 0, result.PoliciesJson.Contains("ClockSkewInSeconds"));
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void Minimum_signing_format_binds_back_through_the_library_and_is_omitted_when_one(int minimumSigningFormat)
+    {
+        var result = new PolicyConfigRenderer("Memory").Render(new[]
+        {
+            new ResolvedPolicy("payments-api", "00000000-0000-0000-0000-000000000001", Key("payments-secret"),
+                "SHA256", "HMACSHA256", 60, Array.Empty<ResolvedScheme>(), MinimumSigningFormat: minimumSigningFormat),
+        });
+
+        foreach (var policies in new[]
+        {
+            BindThroughLibrary(result),
+            BindThroughLibrary(result.PoliciesJson, new Dictionary<string, string>()),
+        })
+        {
+            Assert.IsTrue(policies.TryGetValue("payments-api", out var policy));
+            Assert.AreEqual(minimumSigningFormat, policy.MinimumSigningFormat);
+        }
+
+        Assert.AreEqual(minimumSigningFormat != 1, result.PoliciesJson.Contains("MinimumSigningFormat"));
+    }
+
     [Test]
     public void Config_json_never_contains_a_private_key()
     {

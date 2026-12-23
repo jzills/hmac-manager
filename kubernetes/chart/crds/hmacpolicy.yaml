@@ -70,6 +70,10 @@ spec:
                 clockSkewInSeconds:
                   type: integer
                   minimum: 0
+                minimumSigningFormat:
+                  type: integer
+                  minimum: 1
+                  maximum: 2
                 schemes:
                   type: array
                   items:
