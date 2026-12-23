@@ -39,9 +39,10 @@ internal static class Utf8JsonReaderExtensions
                     values.Add(value);
                 }
 
+                // Left on the end of the array, like any other value just read, so the caller
+                // reads the next property itself.
                 if (reader.TokenType is JsonTokenType.EndArray)
                 {
-                    reader.Read();
                     break;
                 }
             }
@@ -83,8 +84,9 @@ internal static class Utf8JsonReaderExtensions
                         claimType = reader.GetString() ?? string.Empty;
                     }
                 }
-                else if (reader.TokenType is not JsonTokenType.EndObject)
+                else
                 {
+                    // The end of this header. Reading on would consume the start of the next one.
                     break;
                 }
             }
