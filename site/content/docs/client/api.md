@@ -112,6 +112,7 @@ type HmacPolicy = {
   signatureHashAlgorithm: HashAlgorithm;
   schemes: HmacScheme[];
   maxAgeInSeconds?: number;           // default 30, verification only
+  clockSkewInSeconds?: number;        // default 0, verification only
   signingContentAccessor?: SigningContentAccessor;
 };
 ```
@@ -126,6 +127,10 @@ the .NET side and there is no rendering of it to agree with.
 `maxAgeInSeconds` is the window a signature stays valid for when verifying;
 signing ignores it. It matches `Nonce.MaxAgeInSeconds` on the .NET side. The two
 ends do not have to agree, but the shorter of them decides.
+
+Set `clockSkewInSeconds` to accept requests dated up to that many seconds ahead of the verifier's clock.
+It matches `ClockSkewInSeconds` on the .NET side, and a negative value throws a `RangeError`.
+See [when a client's clock runs fast](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast).
 
 `signingContentAccessor` replaces the default signing string, and matches
 [`UseSigningContentBuilder`](../../dotnet/custom-signing-content/) on the .NET

@@ -45,6 +45,13 @@ public class HmacPolicy
     public Nonce Nonce { get; set; } = new();
 
     /// <summary>
+    /// How far ahead of the verifying host's clock a request may be dated, in seconds.
+    /// It is used only when verifying, and does not extend <see cref="Nonce.MaxAgeInSeconds"/>.
+    /// </summary>
+    /// <value>Defaults to 0, which rejects any request dated in the future.</value>
+    public int ClockSkewInSeconds { get; set; }
+
+    /// <summary>
     /// A collection of <see cref="Scheme"/> objects for this policy.
     /// </summary>
     public SchemeCollection Schemes { get; set; } = new();

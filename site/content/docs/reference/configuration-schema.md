@@ -47,6 +47,7 @@ policies.
 | `Algorithms.SigningHashAlgorithm` | `HMACSHA1`, `HMACSHA256`, `HMACSHA512` |
 | `Nonce.CacheType` | `Memory`, `Distributed` |
 | `Nonce.MaxAgeInSeconds` | Replay window, in seconds |
+| `ClockSkewInSeconds` | How far ahead of the verifier's clock [a request may be dated](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast), in seconds; defaults to `0` |
 | `Schemes[].Name` | Scheme name, matched against the `Hmac-Scheme` header |
 | `Schemes[].Headers[].Name` | Header name |
 | `Schemes[].Headers[].ClaimType` | Claim the header maps to; defaults to the header name |

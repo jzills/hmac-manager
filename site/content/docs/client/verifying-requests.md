@@ -244,6 +244,9 @@ rejects every request:
 decides. A verifier configured tighter than its signers rejects requests that
 were never late.
 
+A signer whose clock is ahead of the verifier's is reported as `expired` too, whatever `maxAgeInSeconds` is.
+See [when a client's clock runs fast](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast).
+
 ## A runnable example
 
 [`samples/NodeApiAuthentication`](https://github.com/jzills/hmac-manager/tree/main/samples/NodeApiAuthentication)
