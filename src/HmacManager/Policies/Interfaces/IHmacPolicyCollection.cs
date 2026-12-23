@@ -14,6 +14,10 @@ public interface IHmacPolicyCollection
     /// Adds a specified <see cref="HmacPolicy"/> to the <see cref="HmacPolicyCollection"/>.
     /// </summary>
     /// <param name="policy">An <see cref="HmacPolicy"/>.</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown by the built-in collections when a policy of the same name exists. To replace one,
+    /// for example to rotate its key, remove it first.
+    /// </exception>
     void Add(HmacPolicy policy);
 
     /// <summary>

@@ -27,6 +27,20 @@ public abstract class ComponentCollection<TComponent>
     }
 
     /// <summary>
+    /// Throws if the collection already holds a component at the key name, for collections where
+    /// <see cref="Add"/> skipping it would hide a change that never took effect.
+    /// </summary>
+    /// <param name="name">A <c>string</c> representing the name of the component.</param>
+    /// <param name="message">The message to throw with.</param>
+    private protected void ThrowIfExists(string name, string message)
+    {
+        if (Components.ContainsKey(name))
+        {
+            throw new ArgumentException(message);
+        }
+    }
+
+    /// <summary>
     /// Removes a <typeparamref name="TComponent"/> from the collection stored at the key name.
     /// </summary>
     /// <param name="name">A <c>string</c> representing the name of the component.</param>
