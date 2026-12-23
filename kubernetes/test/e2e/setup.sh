@@ -39,7 +39,9 @@ if ! command -v istioctl &>/dev/null || [[ "$(istioctl version --remote=false 2>
 fi
 
 log "Installing Istio with ambient profile..."
-istioctl install --set profile=ambient --skip-confirmation
+# From Docker Hub: registry.istio.io, the default hub, has answered anonymous pulls with a 403
+# since at least 2026-12-09.
+istioctl install --set profile=ambient --set hub=docker.io/istio --skip-confirmation
 kubectl rollout status deployment/istiod -n istio-system --timeout=120s
 kubectl rollout status daemonset/ztunnel -n istio-system --timeout=120s
 
