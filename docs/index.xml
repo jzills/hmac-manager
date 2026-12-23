@@ -2877,6 +2877,10 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;/thead&gt;
 &lt;tbody&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;request-malformed&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, no &lt;code&gt;Host&lt;/code&gt; at all, or a body on a GET or HEAD.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;headers-missing&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;A header needed to verify was not sent — including a header a scheme covers.&lt;/td&gt;
 &lt;/tr&gt;
@@ -3081,6 +3085,13 @@ data-copied-label="Copied!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
+&lt;h3&gt;Requests that cannot be verified&lt;span class="hx:absolute hx:-mt-20" id="requests-that-cannot-be-verified"&gt;&lt;/span&gt;
+&lt;a href="#requests-that-cannot-be-verified" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Node accepts some requests that a Fetch &lt;code&gt;Request&lt;/code&gt; cannot express, such as a
+&lt;code&gt;TRACE&lt;/code&gt; or a malformed &lt;code&gt;Host&lt;/code&gt;, and a caller needs no signature to send one.
+The adapter does not throw for them, so your middleware needs no &lt;code&gt;try&lt;/code&gt; block:
+&lt;code&gt;verify&lt;/code&gt; rejects them with &lt;code&gt;request-malformed&lt;/code&gt;, and &lt;code&gt;result.error&lt;/code&gt; says why.&lt;/p&gt;
+&lt;p&gt;A GET or HEAD with a body is rejected the same way, because the signature
+cannot be checked against the body.&lt;/p&gt;
 &lt;h2&gt;Scheme header values become claims&lt;span class="hx:absolute hx:-mt-20" id="scheme-header-values-become-claims"&gt;&lt;/span&gt;
 &lt;a href="#scheme-header-values-become-claims" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;A &lt;a href="../schemes/"&gt;scheme&lt;/a&gt; folds named header values into the signature, so they
 cannot be altered in transit. On success they come back by name:&lt;/p&gt;
@@ -4209,6 +4220,7 @@ data-copied-label="Copied!"
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;};&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;type&lt;/span&gt; &lt;span class="nx"&gt;HmacVerificationFailureReason&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;request-malformed&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;headers-missing&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;headers-malformed&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;policy-not-found&amp;#34;&lt;/span&gt;
@@ -4307,6 +4319,9 @@ Fastify or raw &lt;code&gt;node:http&lt;/code&gt;. Runtimes with a native &lt;co
 &lt;p&gt;Pass &lt;code&gt;body&lt;/code&gt; for any request that has one — the content hash is over the raw
 bytes, and a re-serialised parsed body does not reproduce them. See
 &lt;a href="../verifying-requests/#node-express-and-friends"&gt;Node, Express and friends&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;A request that cannot be verified does not throw.
+It comes back as a stand-in that &lt;code&gt;verify&lt;/code&gt; rejects with &lt;code&gt;request-malformed&lt;/code&gt;.
+A &lt;code&gt;baseUrl&lt;/code&gt; that is not a URL does throw.&lt;/p&gt;
 &lt;h2&gt;Hmac&lt;span class="hx:absolute hx:-mt-20" id="hmac"&gt;&lt;/span&gt;
 &lt;a href="#hmac" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-ts" data-lang="ts"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;type&lt;/span&gt; &lt;span class="nx"&gt;Hmac&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
