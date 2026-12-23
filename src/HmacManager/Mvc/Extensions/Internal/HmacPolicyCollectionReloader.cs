@@ -87,13 +87,17 @@ internal sealed class HmacPolicyCollectionReloader : IHostedService
     /// never leaves a partially-updated collection, and swallowing the error here keeps it off
     /// the configuration reload thread — the log is the only trace it leaves, which is precisely
     /// why it is logged rather than silently dropped.
+    ///     <para>
+    ///         An explicitly empty array is not a failure: it is how the last policy is removed, and
+    ///         keeping the previous set would leave a revoked key working until a restart.
+    ///     </para>
     /// </remarks>
     internal void Reload()
     {
         HmacPolicyCollection updated;
         try
         {
-            updated = ConfigurationSection.GetPolicySection();
+            updated = ConfigurationSection.GetPolicySectionOrEmpty();
         }
         catch (Exception exception)
         {

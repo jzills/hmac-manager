@@ -84,6 +84,10 @@ change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing `privateKeySecretRef`
 at a new one.
 
+Deleting the last policy is picked up the same way, and the verifier then
+refuses every request.
+A verifier that starts before any policy exists does the same until one arrives.
+
 {{% hm-note kind="warn" %}}
 Key rotation is an instant cutover, not an overlap. Once a pod reloads,
 requests signed with the old key are rejected — there is no window where both

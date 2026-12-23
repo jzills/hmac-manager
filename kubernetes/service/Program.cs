@@ -22,7 +22,9 @@ builder.Configuration.AddJsonFile("/etc/hmac-manager/config.json", optional: tru
 // and reloaded — see kubernetes/chart/templates/deployment.yaml.
 builder.Configuration.AddKeyPerFile("/etc/hmac-manager/secrets", optional: true, reloadOnChange: true);
 
-builder.Services.AddHmacManager(builder.Configuration.GetSection("HmacManager"));
+// The operator writes both, possibly after this pod starts, and removes the last policy by writing
+// an empty list. Neither is a fault: with no policies the service runs and refuses every request.
+builder.Services.AddHmacManagerWithOptionalPolicies(builder.Configuration.GetSection("HmacManager"));
 
 // With a Redis connection string, policies on the Distributed nonce cache (every policy, when the
 // chart enables Redis) claim each nonce in Redis with one atomic SET NX, so of several copies of a
