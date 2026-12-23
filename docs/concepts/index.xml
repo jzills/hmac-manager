@@ -248,7 +248,7 @@ data-copied-label="Copied!"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;contentHash&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;hash of the request body&lt;/td&gt;
+&lt;td&gt;hash of the request body&amp;rsquo;s bytes&lt;/td&gt;
 &lt;td&gt;only when the body is &lt;strong&gt;non-empty&lt;/strong&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
@@ -330,6 +330,11 @@ full and still reaches the endpoint.&lt;/p&gt;
 &lt;p&gt;The string is hashed as &lt;strong&gt;UTF-8&lt;/strong&gt;. Every segment above is ASCII, where the
 encoding makes no difference — except the values a scheme contributes, which are
 whatever the caller put in those headers.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;The body is hashed as the bytes that are sent.&lt;/strong&gt;
+It is never decoded, so a binary body, a byte order mark and a body in another charset are all covered exactly.
+Versions of the .NET library before v3.0.0 decoded the body to text and hashed that as UTF-8.
+The result is the same for UTF-8 text without a byte order mark, such as ordinary JSON, and different for anything else.
+If your clients send other bodies, upgrade .NET signers and verifiers to v3.0.0 together.&lt;/p&gt;
 &lt;h2&gt;Cross-implementation parity&lt;span class="hx:absolute hx:-mt-20" id="cross-implementation-parity"&gt;&lt;/span&gt;
 &lt;a href="#cross-implementation-parity" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Nothing about &amp;ldquo;both implementations build the same string&amp;rdquo; is enforced by
 sharing code, because they share none. It is enforced by
