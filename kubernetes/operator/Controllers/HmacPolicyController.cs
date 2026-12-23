@@ -22,6 +22,12 @@ namespace HmacManager.Operator.Controllers;
 [EntityRbac(typeof(V1ConfigMap), typeof(V1Secret), Verbs = RbacVerb.Get | RbacVerb.List | RbacVerb.Create | RbacVerb.Update)]
 public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
 {
+    // Each rebuild lists every policy and then overwrites the same two objects, and KubeOps only
+    // serializes reconciles of the same resource. Without this, a rebuild holding an older list can
+    // write last and restore a policy that was deleted in the meantime. Static because KubeOps
+    // resolves a controller per reconcile.
+    private static readonly SemaphoreSlim RebuildLock = new(1, 1);
+
     private readonly IKubernetesClient _client;
     private readonly ILogger<HmacPolicyController> _logger;
     private readonly OperatorOptions _options;
@@ -65,6 +71,19 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
             : entity.Metadata.NamespaceProperty ?? _client.GetCurrentNamespace();
 
     private async Task RebuildAsync(string @namespace, CancellationToken cancellationToken)
+    {
+        await RebuildLock.WaitAsync(cancellationToken);
+        try
+        {
+            await RebuildCoreAsync(@namespace, cancellationToken);
+        }
+        finally
+        {
+            RebuildLock.Release();
+        }
+    }
+
+    private async Task RebuildCoreAsync(string @namespace, CancellationToken cancellationToken)
     {
         var policies = await _client.ListAsync<V1HmacPolicy>(@namespace, cancellationToken: cancellationToken);
         var resolved = new List<ResolvedPolicy>();
