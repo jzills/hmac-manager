@@ -16,6 +16,7 @@ import MemoryNonceStore from "./caching/memory-nonce-store";
 import BadHeaderFormatError from "./exceptions/bad-header-format-error";
 import MissingHeaderError from "./exceptions/missing-header-error";
 import { timingSafeEqual } from "./utilities/hmac-utilities";
+import { getUnusableReason } from "./node/unusable-requests";
 
 /**
  * The replay window used when a policy does not name one, in seconds.
@@ -167,6 +168,11 @@ export default class HmacManager {
      * @returns Whether it verified, and if not, why.
      */
     verify = async (request: Request): Promise<HmacVerificationResult> => {
+        const unusable = getUnusableReason(request);
+        if (unusable !== undefined) {
+            return this.verificationResultFactory.failure("request-malformed", unusable);
+        }
+
         let incoming;
         try {
             incoming = this.headerParserFactory.create(request.headers).parse();

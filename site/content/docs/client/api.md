@@ -180,6 +180,7 @@ type HmacVerificationResult = {
 };
 
 type HmacVerificationFailureReason =
+  | "request-malformed"
   | "headers-missing"
   | "headers-malformed"
   | "policy-not-found"
@@ -250,6 +251,10 @@ Fastify or raw `node:http`. Runtimes with a native `Request` do not need it.
 Pass `body` for any request that has one — the content hash is over the raw
 bytes, and a re-serialised parsed body does not reproduce them. See
 [Node, Express and friends](../verifying-requests/#node-express-and-friends).
+
+A request that cannot be verified does not throw.
+It comes back as a stand-in that `verify` rejects with `request-malformed`.
+A `baseUrl` that is not a URL does throw.
 
 ## Hmac
 

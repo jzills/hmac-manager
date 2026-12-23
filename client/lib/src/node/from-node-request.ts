@@ -1,3 +1,5 @@
+import { createUnusableRequest } from "./unusable-requests";
+
 /**
  * The parts of a Node `IncomingMessage` this adapter reads.
  *
@@ -86,6 +88,13 @@ export type FromNodeRequestOptions = {
  * signature mismatch — reported identically to a forgery, and with nothing in the
  * request to suggest the verifier was the one that got it wrong.
  *
+ * Never throws for anything the caller of the server controls. A request that cannot be
+ * verified — a method `Request` refuses, a target or `Host` that does not form a URL, a
+ * body on a GET or HEAD — comes back as a stand-in that `verify` rejects with
+ * `request-malformed`, because an exception here would escape `verify`'s own handling and
+ * could end the process. A `baseUrl` that is not a URL does throw: that is the server's
+ * own configuration.
+ *
  * @param request - The incoming Node request.
  * @param options - Body and origin handling. See {@link FromNodeRequestOptions}.
  * @returns A `Request` carrying the same method, URL, headers and body.
@@ -94,7 +103,22 @@ export const fromNodeRequest = (
     request: NodeRequestLike,
     options: FromNodeRequestOptions = {}
 ): Request => {
-    const url = new URL(request.url ?? "/", getOrigin(request, options));
+    const baseOrigin = options.baseUrl === undefined ? undefined : new URL(options.baseUrl).origin;
+
+    try {
+        return toRequest(request, options, baseOrigin);
+    } catch (error: unknown) {
+        return createUnusableRequest(error instanceof Error ? error : new Error(String(error)));
+    }
+};
+
+const toRequest = (
+    request: NodeRequestLike,
+    options: FromNodeRequestOptions,
+    baseOrigin: string | undefined
+): Request => {
+    const origin = baseOrigin ?? new URL(getOrigin(request, options)).origin;
+    const url = new URL(`${origin}${getPathAndQuery(request.url ?? "/")}`);
     const method = request.method ?? "GET";
 
     const headers = new Headers();
@@ -111,15 +135,40 @@ export const fromNodeRequest = (
         }
     }
 
-    // GET and HEAD may not carry a body; passing one throws rather than being ignored,
-    // so a caller who supplies a body for one is told about it here.
-    const hasBody = options.body !== undefined && method !== "GET" && method !== "HEAD";
+    // A Request may not carry a body on GET or HEAD, so the signature cannot be checked
+    // against one. Dropping it would verify the request without it, and leave the
+    // application holding a body nothing vouched for.
+    const hasBody = options.body !== undefined && options.body.length > 0;
+    if (hasBody && (method === "GET" || method === "HEAD")) {
+        throw new Error(`A ${method} request with a body cannot be verified.`);
+    }
 
     return new Request(url, {
         method,
         headers,
         ...(hasBody ? { body: toBodyInit(options.body!) } : {})
     });
+};
+
+/**
+ * The path and query of a request target.
+ *
+ * Appended to the origin rather than resolved against it: a target of `//a/b` is a path
+ * here, and is what the application routes on, but resolves as the host `a`.
+ */
+const getPathAndQuery = (target: string): string => {
+    if (target.startsWith("/")) {
+        return target;
+    }
+
+    // The absolute form, `GET http://host/path`, which a server must accept. Only the path
+    // is taken, so the origin has one source whichever form arrived.
+    if (/^https?:\/\//i.test(target)) {
+        const { pathname, search } = new URL(target);
+        return `${pathname}${search}`;
+    }
+
+    return `/${target}`;
 };
 
 /**
@@ -137,10 +186,6 @@ const toBodyInit = (body: Uint8Array | string): BodyInit =>
  * Works out the origin the caller addressed.
  */
 const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): string => {
-    if (options.baseUrl !== undefined) {
-        return options.baseUrl;
-    }
-
     /**
      * Reads a header, taking the first value where there are several.
      *
