@@ -21,10 +21,6 @@ namespace HmacManager.Caching.StackExchangeRedis;
 ///         cache. A claim Redis cannot answer throws: the request fails rather than being accepted
 ///         without replay protection.
 ///     </para>
-///     <para>
-///         Only <see cref="INonceCache.TryAddAsync"/> is implemented, which is all the library calls. The
-///         obsolete <c>SetAsync</c> and <c>ContainsAsync</c> throw <see cref="NotSupportedException"/>.
-///     </para>
 /// </remarks>
 public sealed class RedisNonceCache : NonceCache, IDisposable, IAsyncDisposable
 {

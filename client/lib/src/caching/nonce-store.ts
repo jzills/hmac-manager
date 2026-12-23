@@ -13,30 +13,8 @@
  */
 export default interface NonceStore {
     /**
-     * Whether this nonce has been seen before.
-     *
-     * @deprecated Implement {@link tryAdd}; verification only calls this for a store
-     * without it. Removed in the next major version.
-     */
-    has(nonce: string): Promise<boolean>;
-
-    /**
-     * Records a nonce as used.
-     *
-     * @param nonce The nonce to record.
-     * @param dateRequested When the request carrying it was signed. An implementation
-     * with its own expiry should date the entry from this rather than from now, so the
-     * entry outlives the signature it guards by no more than the clock skew between the
-     * two machines.
-     * @deprecated Implement {@link tryAdd}; verification only calls this for a store
-     * without it. Removed in the next major version.
-     */
-    set(nonce: string, dateRequested: Date): Promise<void>;
-
-    /**
      * Claims a nonce for the rest of its request's validity window, if it has not been
-     * claimed already. The only method verification calls on a store that has it, and
-     * required in the next major version.
+     * claimed already.
      *
      * An implementation must check and record in one atomic step — `SET key value NX` on
      * Redis — so two concurrent copies of a request cannot both be accepted; keep the
@@ -50,7 +28,7 @@ export default interface NonceStore {
      * for. One store serves every policy, so this is per call rather than per store.
      * @returns Whether the nonce was unclaimed and is now recorded.
      */
-    tryAdd?(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
+    tryAdd(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
 }
 
 /**
@@ -65,10 +43,7 @@ export type NonceClaim = "claimed" | "replayed" | "expired";
  * closed is reported as expired before the store is touched — the request expired while
  * its signature was computed, and some stores reject an expiry in the past. That is the
  * only expiry decision: whatever the store answers afterwards, however long it takes, a
- * refusal is a replay. A store with `tryAdd` is asked to claim the nonce atomically; one
- * with only the deprecated `has` and `set` falls back to check-then-set, where two
- * concurrent replays of the same request can both observe the nonce as unused before
- * either records it.
+ * refusal is a replay.
  */
 export const claimNonce = async (
     store: NonceStore,
@@ -80,14 +55,5 @@ export const claimNonce = async (
         return "expired";
     }
 
-    if (store.tryAdd) {
-        return await store.tryAdd(nonce, dateRequested, maxAgeInSeconds) ? "claimed" : "replayed";
-    }
-
-    if (await store.has(nonce)) {
-        return "replayed";
-    }
-
-    await store.set(nonce, dateRequested);
-    return "claimed";
+    return await store.tryAdd(nonce, dateRequested, maxAgeInSeconds) ? "claimed" : "replayed";
 };
