@@ -36,6 +36,7 @@ public static class AuthenticationBuilderExtensions
     /// Adds HmacAuthentication to the <see cref="AuthenticationBuilder"/> with the
     /// configured <see cref="IConfigurationSection"/>. This method also adds
     /// the implementation for <see cref="HmacManager.Components.IHmacManagerFactory"/> to the DI container.
+    /// The policies follow the section when its configuration reloads.
     /// </summary>
     /// <param name="builder">The calling <see cref="AuthenticationBuilder"/>.</param>
     /// <param name="configurationSection">The <see cref="IConfigurationSection"/> representing <see cref="HmacPolicy"/> objects for <see cref="HmacManagerOptions"/>.</param>
@@ -45,10 +46,8 @@ public static class AuthenticationBuilderExtensions
         IConfigurationSection configurationSection
     )
     {
-        var policies = configurationSection.GetPolicySection();
-
         builder.AddHmacScheme();
-        builder.Services.AddHmacManager(new HmacManagerOptions(policies));
+        builder.Services.AddHmacManager(configurationSection);
         
         return builder;
     }
@@ -57,6 +56,7 @@ public static class AuthenticationBuilderExtensions
     /// Adds HmacAuthentication to the <see cref="AuthenticationBuilder"/> with the
     /// configured <see cref="IConfigurationSection"/>. This method also adds
     /// the implementation for <see cref="HmacManager.Components.IHmacManagerFactory"/> to the DI container.
+    /// The policies follow the section when its configuration reloads.
     /// </summary>
     /// <param name="builder">The calling <see cref="AuthenticationBuilder"/>.</param>
     /// <param name="configurationSection">The <see cref="IConfigurationSection"/> representing <see cref="HmacPolicy"/> objects for <see cref="HmacManagerOptions"/>.</param>
@@ -68,10 +68,8 @@ public static class AuthenticationBuilderExtensions
         HmacEvents events
     )
     {
-        var policies = configurationSection.GetPolicySection();
-
         builder.AddHmacScheme(events);
-        builder.Services.AddHmacManager(new HmacManagerOptions(policies));
+        builder.Services.AddHmacManager(configurationSection);
         
         return builder;
     }

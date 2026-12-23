@@ -43,6 +43,29 @@ public class Test_HmacPolicyCollectionReloader
         return (provider.GetRequiredService<IHmacPolicyCollection>(), root);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Reload_AppliesToPoliciesRegisteredWithAuthentication(bool hasEvents)
+    {
+        File.WriteAllText(Path, BuildJson(("PolicyA", GuidA, "key-a-v1")));
+        var root = new ConfigurationBuilder().AddJsonFile(Path, optional: false, reloadOnChange: false).Build();
+
+        var services = new ServiceCollection();
+        var section = root.GetSection("HmacManager");
+        _ = hasEvents
+            ? services.AddAuthentication().AddHmac(section, new HmacManager.Mvc.HmacEvents())
+            : services.AddAuthentication().AddHmac(section);
+
+        var policies = services.BuildServiceProvider().GetRequiredService<IHmacPolicyCollection>();
+        Assert.That(policies.TryGetValue("PolicyA", out _), Is.True);
+
+        File.WriteAllText(Path, BuildJson(("PolicyB", GuidB, "key-b-v1")));
+        root.Reload();
+
+        Assert.That(policies.TryGetValue("PolicyA", out _), Is.False, "a revoked policy");
+        Assert.That(policies.TryGetValue("PolicyB", out _), Is.True);
+    }
+
     [Test]
     public void Reload_AddsNewAndReplacesChangedAndRemovesMissingPolicies()
     {

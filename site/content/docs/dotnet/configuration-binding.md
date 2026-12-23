@@ -76,6 +76,7 @@ Secrets for exactly this reason.
 
 Configuration providers that support reload (the JSON provider does, with
 `reloadOnChange`) propagate changes to the live policy set without a restart.
+Before v3.0.0, only `AddHmacManager` did this: policies registered with `AddHmac` stayed as they were at startup.
 The reloader reports the policy set it loaded at startup and on every change at
 `Information` (events 1210 and 1211); a reload that fails keeps the previous
 set and says so at `Warning` (event 1212). See [logging](../logging/).
