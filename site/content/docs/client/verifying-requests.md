@@ -54,7 +54,7 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 
 | Reason | Meaning |
 | --- | --- |
-| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE`, a target or `Host` that does not form a URL, no `Host` at all, or a body on a GET or HEAD. |
+| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE`, a target or `Host` that does not form a URL, no `Host` at all, a body on a GET or HEAD, or a body that was not passed as its raw bytes. |
 | `headers-missing` | A header needed to verify was not sent — including a header a scheme covers. |
 | `headers-malformed` | A header was sent but is unusable: a non-`Hmac` `Authorization`, a nonce that is not a UUID, a date that is not an integer. |
 | `signing-format-refused` | The request is signed in a [format](../../concepts/signing-content/#moving-to-format-2) older than the policy's `minimumSigningFormat`. |
@@ -62,7 +62,7 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 | `expired` | Outside the validity window — too old, or dated in the future. |
 | `replayed` | This nonce has already been used. |
 | `signature-mismatch` | The signature does not match the one computed here. |
-| `verification-error` | Computing the signature threw. A fault on this side, not a rejected caller. |
+| `verification-error` | Computing the signature or claiming the nonce threw, for example because the nonce store cannot be reached. A fault on this side, not a rejected caller. |
 
 {{% hm-note %}}
 Log the reason; do not return it. The .NET library distinguishes these in its
@@ -204,6 +204,7 @@ The adapter does not throw for them, so your middleware needs no `try` block:
 
 A GET or HEAD with a body is rejected the same way, because the signature
 cannot be checked against the body.
+So is a request whose body you did not pass, or passed in its parsed form.
 
 ## Scheme header values become claims
 

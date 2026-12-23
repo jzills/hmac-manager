@@ -92,7 +92,8 @@ export default class HmacManager {
      * Constructs an HmacManager instance.
      * @param policy - The policy defining the public and private keys for HMAC signing.
      * @param scheme - The scheme specifying headers required for HMAC (optional).
-     * @param headerBuilder - Builds the headers `sign` attaches.
+     * @param headerBuilder - Builds the headers `sign` attaches (optional). Defaults to the
+     * individual `Hmac-*` headers.
      * @param verification - What `verify` needs beyond the above (optional). Prefer
      * `HmacManagerFactory`, which supplies a nonce store shared across every manager it
      * creates; a manager constructed directly gets a store of its own, which only
@@ -101,7 +102,7 @@ export default class HmacManager {
     constructor(
         policy: HmacPolicy,
         scheme: HmacScheme | null = null,
-        headerBuilder: HmacHeaderBuilder,
+        headerBuilder: HmacHeaderBuilder = new HmacHeaderBuilder(),
         verification: HmacVerificationOptions = {}
     ) {
         this.policy = policy;
@@ -249,7 +250,15 @@ export default class HmacManager {
 
         // Expired if the window closed while the signature was computed; otherwise the
         // store's refusal is a replay, however long the store took to give it.
-        const claim = await claimNonce(this.nonceStore, incoming.nonce, incoming.dateRequested, this.maxAgeInSeconds);
+        let claim;
+        try {
+            claim = await claimNonce(this.nonceStore, incoming.nonce, incoming.dateRequested, this.maxAgeInSeconds);
+        } catch (error: unknown) {
+            // A store that cannot be reached refuses the request: accepting it would mean
+            // accepting replays for as long as the store is down.
+            return this.verificationResultFactory.failure("verification-error", error);
+        }
+
         if (claim !== "claimed") {
             return this.verificationResultFactory.failure(claim);
         }
@@ -332,6 +341,9 @@ export default class HmacManager {
         const { Headers: names, AuthenticationScheme } = HmacAuthenticationDefaults;
         if (headers.get(names.Authorization)?.startsWith(`${AuthenticationScheme} `)) {
             headers.delete(names.Authorization);
+        } else if (headers.has(names.Authorization)) {
+            throw new Error(
+                "The request already has an Authorization header of another scheme, and can carry only one.");
         }
 
         // All of them, whichever the new signature uses: one left behind would contradict it.
