@@ -156,6 +156,10 @@
               }
             }
           },
+          "clockSkewInSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
           "schemes": {
             "type": "array",
             "items": {

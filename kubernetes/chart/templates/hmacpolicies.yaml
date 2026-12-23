@@ -33,6 +33,9 @@ spec:
   nonce:
     maxAgeInSeconds: {{ .maxAgeInSeconds }}
   {{- end }}
+  {{- with .clockSkewInSeconds }}
+  clockSkewInSeconds: {{ . }}
+  {{- end }}
   {{- with .schemes }}
   schemes:
     {{- toYaml . | nindent 4 }}

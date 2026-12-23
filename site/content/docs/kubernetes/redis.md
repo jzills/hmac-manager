@@ -89,6 +89,7 @@ Entries expire on their own; nothing needs pruning.
 
 `nonce.maxAgeInSeconds` on each policy is both the freshness window and how
 long each nonce is held. The chart defaults to 60 seconds. Longer windows
-tolerate more clock skew and hold more entries; shorter ones reject legitimate
-requests when clocks drift. See
-[nonce and replay](../../concepts/nonce-and-replay/).
+tolerate clients whose clocks run further behind and hold more entries; shorter
+ones reject legitimate requests when clocks drift. A client whose clock runs
+ahead needs [`clockSkewInSeconds`](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast)
+instead.

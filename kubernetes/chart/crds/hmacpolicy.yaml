@@ -67,6 +67,9 @@ spec:
                     maxAgeInSeconds:
                       type: integer
                       minimum: 1
+                clockSkewInSeconds:
+                  type: integer
+                  minimum: 0
                 schemes:
                   type: array
                   items:

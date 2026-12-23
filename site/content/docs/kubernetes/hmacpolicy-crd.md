@@ -54,11 +54,24 @@ kubectl apply -f my-policy.yaml
 | `algorithms.contentHash` | no | `SHA1`, `SHA256`, `SHA512` |
 | `algorithms.signingHash` | no | `HMACSHA1`, `HMACSHA256`, `HMACSHA512` |
 | `nonce.maxAgeInSeconds` | no | Integer, minimum 1 |
+| `clockSkewInSeconds` | no | How far ahead of the verifier's clock [a request may be dated](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast), in seconds; minimum 0, default 0 |
 | `schemes[].name` | with a scheme | Scheme name, unique within the policy |
 | `schemes[].headers[].name` | with a scheme | Header name; a scheme needs at least one |
 | `schemes[].headers[].claimType` | no | Defaults to the header name |
 
 The resource is namespaced, with the short name `hmacpol`.
+
+{{% hm-note kind="warn" %}}
+Helm installs the CRD with the chart but never upgrades it.
+On a cluster whose CRD predates `clockSkewInSeconds`, the API server drops the field, so the setting has no effect.
+Update the repository and apply the new chart's CRD before using it:
+
+```bash
+helm repo update
+helm show crds zills/hmac-manager |
+  kubectl apply --server-side --force-conflicts -f -
+```
+{{% /hm-note %}}
 
 ## Status
 

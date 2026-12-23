@@ -96,6 +96,29 @@ public class PolicyConfigRendererTests
         Assert.AreEqual(Key("orders-secret"), orders.Keys.PrivateKey);
     }
 
+    [TestCase(0)]
+    [TestCase(5)]
+    public void Clock_skew_binds_back_through_the_library_and_is_omitted_when_zero(int clockSkewInSeconds)
+    {
+        var result = new PolicyConfigRenderer("Memory").Render(new[]
+        {
+            new ResolvedPolicy("payments-api", "00000000-0000-0000-0000-000000000001", Key("payments-secret"),
+                "SHA256", "HMACSHA256", 60, Array.Empty<ResolvedScheme>(), clockSkewInSeconds),
+        });
+
+        foreach (var policies in new[]
+        {
+            BindThroughLibrary(result),
+            BindThroughLibrary(result.PoliciesJson, new Dictionary<string, string>()),
+        })
+        {
+            Assert.IsTrue(policies.TryGetValue("payments-api", out var policy));
+            Assert.AreEqual(clockSkewInSeconds, policy.ClockSkewInSeconds);
+        }
+
+        Assert.AreEqual(clockSkewInSeconds != 0, result.PoliciesJson.Contains("ClockSkewInSeconds"));
+    }
+
     [Test]
     public void Config_json_never_contains_a_private_key()
     {
