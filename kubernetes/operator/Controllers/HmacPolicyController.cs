@@ -15,8 +15,8 @@ namespace HmacManager.Operator.Controllers;
 /// <summary>
 /// Reconciles <see cref="V1HmacPolicy"/> resources into the aggregate ConfigMap + Secret the
 /// hmac-manager pods mount and hot-reload. Reconciliation is set-based: any change rebuilds the
-/// whole aggregate from all policies in the namespace, so the config array and key-file indices
-/// stay consistent by construction and a partial write can never occur.
+/// whole aggregate from all policies in the namespace. The Secret carries the complete set in one
+/// file, so a verifier never sees a policy without its own key.
 /// </summary>
 [EntityRbac(typeof(V1HmacPolicy), Verbs = RbacVerb.All)]
 [EntityRbac(typeof(V1ConfigMap), typeof(V1Secret), Verbs = RbacVerb.Get | RbacVerb.List | RbacVerb.Create | RbacVerb.Update)]
@@ -108,8 +108,11 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         }
 
         var rendered = _renderer.Render(resolved);
+
+        // The Secret first: on its own it is the whole policy set. The ConfigMap is only read by
+        // verifiers older than policies.json, which pair it with the Secret's key files.
+        await SaveSecretAsync(@namespace, rendered, cancellationToken);
         await SaveConfigMapAsync(@namespace, rendered.ConfigJson, cancellationToken);
-        await SaveSecretAsync(@namespace, rendered.KeyFiles, cancellationToken);
 
         OperatorLog.ReconcileCompleted(
             _logger, @namespace, resolved.Count, policies.Count, _options.ConfigMapName, _options.SecretName);
@@ -191,12 +194,14 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
             Data = new Dictionary<string, string> { ["config.json"] = configJson },
         }, cancellationToken);
 
-    private Task SaveSecretAsync(string @namespace, IReadOnlyDictionary<string, string> keyFiles, CancellationToken cancellationToken) =>
+    private Task SaveSecretAsync(string @namespace, RenderResult rendered, CancellationToken cancellationToken) =>
         _client.SaveAsync(new V1Secret
         {
             ApiVersion = "v1",
             Kind = "Secret",
             Metadata = new V1ObjectMeta { Name = _options.SecretName, NamespaceProperty = @namespace },
-            Data = keyFiles.ToDictionary(entry => entry.Key, entry => Encoding.UTF8.GetBytes(entry.Value)),
+            Data = rendered.KeyFiles
+                .Append(new KeyValuePair<string, string>("policies.json", rendered.PoliciesJson))
+                .ToDictionary(entry => entry.Key, entry => Encoding.UTF8.GetBytes(entry.Value)),
         }, cancellationToken);
 }

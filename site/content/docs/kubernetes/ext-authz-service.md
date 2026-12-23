@@ -45,8 +45,12 @@ and `environment`. The rest of this section is for running the image directly.
 | `Metrics__Enabled` | no | Serve Prometheus metrics on the metrics port. Defaults to `true` when running the image directly; the chart sets it from `metrics.enabled`. |
 | `Metrics__Port` | no | Port for `/metrics`. Defaults to `9464`. |
 
-Policies come from a JSON file mounted at `/etc/hmac-manager/config.json`,
-which is the same shape as the
+Policies come from a mounted JSON file.
+The operator publishes `/etc/hmac-manager/secrets/policies.json`, which includes
+the private keys, and the service reads nothing else when that file is there.
+Without it, the service reads `/etc/hmac-manager/config.json` and takes each
+private key from its own file under `/etc/hmac-manager/secrets`.
+Both JSON files have the same shape as the
 [configuration schema](../../reference/configuration-schema/) the .NET library
 binds:
 

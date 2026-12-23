@@ -10,7 +10,12 @@ Every policy is an `HmacPolicy` custom resource
 source of truth either way.
 
 An operator deployed by the chart watches them and reconciles them into the
-aggregate ConfigMap and Secret that the verifier pods mount.
+aggregate Secret that the verifier pods mount.
+The Secret holds every policy together with its private key in one file,
+`policies.json`, so a verifier never reads a policy with another policy's key.
+
+The operator also writes the ConfigMap and the per-policy key files that
+verifiers older than v0.7.0 read.
 
 ```yaml
 apiVersion: hmac-manager.io/v1alpha1
@@ -79,7 +84,7 @@ one of the permitted values.
 
 ## Changes take effect without a restart
 
-The operator updates the ConfigMap and Secret; each verifier pod picks the
+The operator updates the Secret; each verifier pod picks the
 change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing `privateKeySecretRef`
 at a new one.
@@ -111,6 +116,6 @@ is not meant to run standalone.
 | Env var | Purpose |
 | --- | --- |
 | `Operator__WatchNamespace` | Namespace to watch, and to write the aggregate ConfigMap/Secret into |
-| `Operator__ConfigMapName` | Name of the aggregate ConfigMap the verifier mounts |
+| `Operator__ConfigMapName` | Name of the aggregate ConfigMap, read by older verifiers |
 | `Operator__SecretName` | Name of the aggregate Secret the verifier mounts |
 | `Operator__NonceCacheType` | `Memory` or `Distributed`, applied to every rendered policy |
