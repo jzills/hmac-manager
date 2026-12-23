@@ -56,7 +56,7 @@ public class MappingAndValidationTests
     [Test]
     public void Validate_accepts_a_well_formed_policy()
     {
-        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"));
+        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"), []);
 
         Assert.IsTrue(isValid, message);
         Assert.IsNull(message);
@@ -65,7 +65,7 @@ public class MappingAndValidationTests
     [Test]
     public void Validate_rejects_a_missing_private_key()
     {
-        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", null);
+        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", null, []);
 
         Assert.IsFalse(isValid);
         Assert.IsNotNull(message);
@@ -74,7 +74,7 @@ public class MappingAndValidationTests
     [Test]
     public void Validate_rejects_a_private_key_that_is_not_base64()
     {
-        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", "%%not-base64%%");
+        var (isValid, message) = PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", "%%not-base64%%", []);
 
         Assert.IsFalse(isValid);
         Assert.IsNotNull(message);
@@ -83,9 +83,43 @@ public class MappingAndValidationTests
     [Test]
     public void Validate_rejects_a_public_key_that_is_not_a_guid()
     {
-        var (isValid, message) = PolicyValidation.Validate("payments-api", "not-a-guid", Key("secret"));
+        var (isValid, message) = PolicyValidation.Validate("payments-api", "not-a-guid", Key("secret"), []);
 
         Assert.IsFalse(isValid);
         Assert.IsNotNull(message);
     }
+
+    [Test]
+    public void Validate_accepts_schemes_the_verifier_can_load()
+    {
+        var (isValid, message) = ValidateSchemes(
+            new ResolvedScheme("First", [new ResolvedHeader("X-A", null)]),
+            new ResolvedScheme("Second", [new ResolvedHeader("X-A", "claim")]));
+
+        Assert.IsTrue(isValid, message);
+    }
+
+    [Test]
+    public void Validate_rejects_a_scheme_without_headers()
+    {
+        var (isValid, message) = ValidateSchemes(new ResolvedScheme("Empty", []));
+
+        Assert.IsFalse(isValid);
+        Assert.That(message, Does.Contain("Empty"));
+    }
+
+    [Test]
+    public void Validate_rejects_two_schemes_with_one_name()
+    {
+        // The verifier refuses every policy over this one, not just the policy that has it.
+        var (isValid, message) = ValidateSchemes(
+            new ResolvedScheme("Same", [new ResolvedHeader("X-A", null)]),
+            new ResolvedScheme("Same", [new ResolvedHeader("X-B", null)]));
+
+        Assert.IsFalse(isValid);
+        Assert.That(message, Does.Contain("Same"));
+    }
+
+    private static (bool IsValid, string? Message) ValidateSchemes(params ResolvedScheme[] schemes) =>
+        PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"), schemes);
 }
