@@ -4964,6 +4964,8 @@ data-copied-label="Copied!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
+&lt;p&gt;The fields are written as &lt;code&gt;name=value&lt;/code&gt;, joined with &lt;code&gt;&amp;amp;&lt;/code&gt;, and encoded as UTF-8 before base64.
+Within a value, &lt;code&gt;%&lt;/code&gt; is written as &lt;code&gt;%25&lt;/code&gt; and &lt;code&gt;&amp;amp;&lt;/code&gt; as &lt;code&gt;%26&lt;/code&gt;, so a policy or scheme name can contain any character.&lt;/p&gt;
 &lt;p&gt;Useful where a proxy strips unknown headers, or where a header budget is
 tight — four custom headers become one.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
