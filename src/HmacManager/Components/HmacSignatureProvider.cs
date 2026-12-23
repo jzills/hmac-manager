@@ -65,8 +65,10 @@ public class HmacSignatureProvider : IHmacSignatureProvider
 
         if (request.HasContent())
         {
-            var contentString = await request.Content!.ReadAsStringAsync();
-            var contentHash = await Options.ContentHashGenerator.HashAsync(contentString);
+            // The bytes and not the text: decoding turns every invalid sequence into the same
+            // character, so different bodies would hash the same.
+            var contentBytes = await request.Content!.ReadAsByteArrayAsync();
+            var contentHash = Options.ContentHashGenerator.Hash(contentBytes);
             builder.WithContentHash(contentHash);
         }
 

@@ -173,6 +173,41 @@ const cases = [
         signatureHashAlgorithm: "SHA1",
         body: null,
         headerValues: []
+    },
+    {
+        name: "binary-body",
+        description:
+            "A body that is not valid UTF-8, given as base64. The bytes themselves are hashed; " +
+            "decoding them to text first gave .NET a different hash, and the same one for " +
+            "different bodies",
+        method: "POST",
+        url: "https://api.example.com/api/files",
+        dateRequestedMs: 1700000010000,
+        nonce: "2c4e6a80-1b3d-4f5a-9c7e-8d0f2a4b6c8e",
+        publicKey: "eb8e9dae-08bd-4883-80fe-1d9a103b30b5",
+        privateKey: "zvg29s2cQ4idOqbUJWETOw==",
+        contentHashAlgorithm: "SHA256",
+        signatureHashAlgorithm: "SHA256",
+        body: null,
+        bodyBase64: "iVBORw0KGgr//gCA",
+        headerValues: []
+    },
+    {
+        name: "body-with-byte-order-mark",
+        description:
+            "A UTF-8 body that starts with a byte order mark, which is part of the body and is " +
+            "hashed with it. Decoding to text dropped it",
+        method: "POST",
+        url: "https://api.example.com/api/files",
+        dateRequestedMs: 1700000011000,
+        nonce: "6e8a0c2d-4f5b-4a6c-8d9e-1f3b5d7f9a1c",
+        publicKey: "eb8e9dae-08bd-4883-80fe-1d9a103b30b5",
+        privateKey: "zvg29s2cQ4idOqbUJWETOw==",
+        contentHashAlgorithm: "SHA256",
+        signatureHashAlgorithm: "SHA256",
+        body: null,
+        bodyBase64: "77u/eyJxdWFudGl0eSI6NX0=",
+        headerValues: []
     }
 ];
 
@@ -190,10 +225,13 @@ const build = testCase => {
         testCase.publicKey.toLowerCase()
     ];
 
-    if (testCase.body !== null) {
+    const body = testCase.bodyBase64 !== undefined
+        ? Buffer.from(testCase.bodyBase64, "base64")
+        : testCase.body === null ? null : Buffer.from(testCase.body, "utf8");
+    if (body !== null) {
         segments.push(crypto
             .createHash(digestName[testCase.contentHashAlgorithm])
-            .update(Buffer.from(testCase.body, "utf8"))
+            .update(body)
             .digest("base64"));
     }
 

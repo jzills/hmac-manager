@@ -24,7 +24,7 @@ Segments are joined with `:` in this order:
 | `authority` | `api.example.com`, with port if non-default | always |
 | `dateRequested` | Unix time in **milliseconds** | always |
 | `publicKey` | the policy's public key GUID, canonical **lowercase** | always |
-| `contentHash` | hash of the request body | only when the body is **non-empty** |
+| `contentHash` | hash of the request body's bytes | only when the body is **non-empty** |
 | scheme header values | the values, **trimmed**, in the order the scheme declares | only with a scheme |
 | `nonce` | a GUID generated per request, canonical **lowercase** | always |
 
@@ -97,6 +97,12 @@ full and still reaches the endpoint.
 The string is hashed as **UTF-8**. Every segment above is ASCII, where the
 encoding makes no difference — except the values a scheme contributes, which are
 whatever the caller put in those headers.
+
+**The body is hashed as the bytes that are sent.**
+It is never decoded, so a binary body, a byte order mark and a body in another charset are all covered exactly.
+Versions of the .NET library before v3.0.0 decoded the body to text and hashed that as UTF-8.
+The result is the same for UTF-8 text without a byte order mark, such as ordinary JSON, and different for anything else.
+If your clients send other bodies, upgrade .NET signers and verifiers to v3.0.0 together.
 
 ## Cross-implementation parity
 

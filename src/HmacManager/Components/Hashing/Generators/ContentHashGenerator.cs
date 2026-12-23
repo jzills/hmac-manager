@@ -33,4 +33,18 @@ public sealed class ContentHashGenerator : HashGeneratorBase, IHashGenerator
 
         return ExecuteAsync(hashAlgorithm, content);
     }
+
+    /// <summary>
+    /// Computes a hash of the specified bytes, exactly as they are sent.
+    /// </summary>
+    /// <param name="content">The bytes to hash.</param>
+    /// <returns>The hash, encoded as base64.</returns>
+    /// <exception cref="HashAlgorithmNotSupportedException">Thrown if the algorithm is not supported.</exception>
+    public string Hash(ReadOnlySpan<byte> content) => Convert.ToBase64String(_contentHashAlgorithm switch
+    {
+        ContentHashAlgorithm.SHA1   => SHA1  .HashData(content),
+        ContentHashAlgorithm.SHA256 => SHA256.HashData(content),
+        ContentHashAlgorithm.SHA512 => SHA512.HashData(content),
+        _                           => throw new HashAlgorithmNotSupportedException(_contentHashAlgorithm)
+    });
 }
