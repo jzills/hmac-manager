@@ -1,5 +1,20 @@
 import { assert, test } from "vitest";
-import { fromNodeRequest, NodeRequestLike } from "../src/node/from-node-request";
+import { fromNodeRequest, FromNodeRequestOptions, NodeRequestLike } from "../src/node/from-node-request";
+import HmacManagerFactory from "../src/hmac-manager-factory";
+import HmacPolicy from "../src/components/hmac-policy";
+import HashAlgorithm from "../src/hash-algorithm";
+
+const policy: HmacPolicy = {
+    name: "Policy-A",
+    publicKey: "eb8e9dae-08bd-4883-80fe-1d9a103b30b5",
+    privateKey: btoa("thisIsMySuperCoolPrivateKey"),
+    contentHashAlgorithm: HashAlgorithm.SHA256,
+    signatureHashAlgorithm: HashAlgorithm.SHA256,
+    schemes: []
+};
+
+const verify = (request: NodeRequestLike, options?: FromNodeRequestOptions) =>
+    new HmacManagerFactory([policy]).verify(fromNodeRequest(request, options));
 
 const createNodeRequest = (overrides: Partial<NodeRequestLike> = {}): NodeRequestLike => ({
     url: "/api/weatherforecast",
@@ -92,12 +107,53 @@ test("FromNodeRequest_Prefers_An_Explicit_BaseUrl", async () => {
     assert.equal(request.url, "https://api.example.com/api/weatherforecast");
 });
 
-test("FromNodeRequest_Fails_Loudly_When_The_Origin_Cannot_Be_Determined", async () => {
+test("FromNodeRequest_Says_Why_When_The_Origin_Cannot_Be_Determined", async () => {
     // Better than defaulting to localhost: the signature would fail to match and the
-    // rejection would look exactly like a forgery.
-    assert.throws(
-        () => fromNodeRequest(createNodeRequest({ headers: {} })),
-        /baseUrl/);
+    // rejection would look exactly like a forgery. Not thrown, because an HTTP/1.0 caller
+    // may leave Host out.
+    const result = await verify(createNodeRequest({ headers: {} }));
+
+    assert.equal(result.reason, "request-malformed");
+    assert.match((result.error as Error).message, /baseUrl/);
+});
+
+test("FromNodeRequest_Throws_On_A_BaseUrl_That_Is_Not_A_Url", async () => {
+    // The server's own configuration, so worth failing on at the first request.
+    assert.throws(() => fromNodeRequest(createNodeRequest(), { baseUrl: "api.example.com" }));
+});
+
+test.each([
+    ["A_Method_Fetch_Refuses", { method: "TRACE" }],
+    ["A_Host_That_Is_Not_One", { headers: { host: "a b" } }],
+    ["An_Absolute_Target_That_Does_Not_Parse", { url: "http://" }],
+    ["A_Header_Name_Fetch_Refuses", { headers: { host: "api.example.com", ":method": "GET" } }]
+])("FromNodeRequest_Rejects_Rather_Than_Throws_On_%s", async (_, overrides) => {
+    const result = await verify(createNodeRequest(overrides));
+
+    assert.isFalse(result.isSuccess);
+    assert.equal(result.reason, "request-malformed");
+    assert.instanceOf(result.error, Error);
+});
+
+test("FromNodeRequest_A_Clone_Of_An_Unusable_Request_Still_Fails", async () => {
+    const request = fromNodeRequest(createNodeRequest({ method: "TRACE" })).clone();
+
+    assert.isFalse((await new HmacManagerFactory([policy]).verify(request)).isSuccess);
+});
+
+test("FromNodeRequest_An_Unusable_Request_Fails_On_A_Manager_Too", async () => {
+    const manager = new HmacManagerFactory([policy]).create("Policy-A")!;
+    const result = await manager.verify(fromNodeRequest(createNodeRequest({ method: "TRACE" })));
+
+    assert.equal(result.reason, "request-malformed");
+});
+
+test.each([
+    ["//", "http://api.example.com//"],
+    ["//orders/1?a=b", "http://api.example.com//orders/1?a=b"],
+    ["http://other.example.com/orders?a=b", "http://api.example.com/orders?a=b"]
+])("FromNodeRequest_Keeps_The_Origin_For_The_Target_%s", async (url, expected) => {
+    assert.equal(fromNodeRequest(createNodeRequest({ url })).url, expected);
 });
 
 test("FromNodeRequest_Carries_The_Headers_Across", async () => {
@@ -137,10 +193,18 @@ test("FromNodeRequest_Carries_Raw_Bytes_Across_Unchanged", async () => {
     assert.equal(await request.text(), '{"city":"Wellington","days":3}');
 });
 
-test("FromNodeRequest_Ignores_A_Body_On_A_Get", async () => {
-    // Fetch forbids a body on GET or HEAD, and throws rather than dropping it.
-    const request = fromNodeRequest(createNodeRequest(), { body: "ignored" });
+test.each(["GET", "HEAD"])("FromNodeRequest_Rejects_A_Body_On_A_%s", async method => {
+    // Dropping it would verify the request without the body, and leave the application
+    // holding one the signature never covered.
+    const result = await verify(createNodeRequest({ method }), { body: "added" });
 
-    assert.equal(request.method, "GET");
+    assert.equal(result.reason, "request-malformed");
+});
+
+test("FromNodeRequest_Accepts_An_Empty_Body_On_A_Get", async () => {
+    // What a server that buffers every request passes for one that had no body.
+    const request = fromNodeRequest(createNodeRequest(), { body: new Uint8Array() });
+
+    assert.equal(request.url, "http://api.example.com/api/weatherforecast");
     assert.isNull(request.body);
 });

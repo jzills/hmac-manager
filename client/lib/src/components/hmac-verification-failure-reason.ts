@@ -3,8 +3,9 @@
  *
  * A single "verification failed" would be true but useless: an expired signature, a
  * replayed nonce and a genuine signature mismatch have entirely different causes and
- * entirely different fixes. These map one-to-one onto the branches of `VerifyAsync` on
- * the .NET side, which exist for exactly that reason.
+ * entirely different fixes. All but `request-malformed`, which is about adapting a
+ * Node request, map one-to-one onto the branches of `VerifyAsync` on the .NET side, which
+ * exist for exactly that reason.
  *
  * A word on what is safe to tell the caller. The .NET library distinguishes these in
  * its *logs* and returns an undifferentiated failure over the wire, because a verifier
@@ -13,6 +14,9 @@
  * should log it and return a flat 401 or 403, the way `ExtAuthzHandler` does.
  */
 type HmacVerificationFailureReason =
+    /** `fromNodeRequest` was given a request that cannot be verified, such as a GET with a body. */
+    | "request-malformed"
+
     /** A header needed to verify the request was not sent. */
     | "headers-missing"
 

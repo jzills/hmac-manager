@@ -8,7 +8,7 @@ import HmacVerificationFailureReason from "./hmac-verification-failure-reason";
  * carry different things: a signing result's `hmac` is what was *produced*, while a
  * verification result's is what the verifier *recomputed* and found to match. And a
  * signing failure has one shape — something threw — where a verification failure has
- * seven, only one of which is a fault rather than a rejected caller.
+ * eight, only one of which is a fault rather than a rejected caller.
  */
 type HmacVerificationResult = {
     /** Whether the request verified. */

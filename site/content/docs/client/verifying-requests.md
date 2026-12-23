@@ -54,6 +54,7 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 
 | Reason | Meaning |
 | --- | --- |
+| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE`, a target or `Host` that does not form a URL, no `Host` at all, or a body on a GET or HEAD. |
 | `headers-missing` | A header needed to verify was not sent — including a header a scheme covers. |
 | `headers-malformed` | A header was sent but is unusable: a non-`Hmac` `Authorization`, a nonce that is not a UUID, a date that is not an integer. |
 | `policy-not-found` | The request names a policy, or a scheme within one, that is not registered. |
@@ -198,6 +199,16 @@ name the origin outright:
 ```ts
 fromNodeRequest(req, { body: rawBody, baseUrl: "https://api.example.com" });
 ```
+
+### Requests that cannot be verified
+
+Node accepts some requests that a Fetch `Request` cannot express, such as a
+`TRACE` or a malformed `Host`, and a caller needs no signature to send one.
+The adapter does not throw for them, so your middleware needs no `try` block:
+`verify` rejects them with `request-malformed`, and `result.error` says why.
+
+A GET or HEAD with a body is rejected the same way, because the signature
+cannot be checked against the body.
 
 ## Scheme header values become claims
 
