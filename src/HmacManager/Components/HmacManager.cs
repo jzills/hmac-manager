@@ -40,6 +40,12 @@ public class HmacManager : IHmacManager
     private readonly TimeProvider Clock;
 
     /// <summary>
+    /// Whether the application builds its own signing content. That has no format: it keeps the
+    /// header values it had before there was a format 2, and no minimum applies to it.
+    /// </summary>
+    private readonly bool HasCustomSigningContent;
+
+    /// <summary>
     /// Creates a <see cref="HmacManager"/> object that does not log.
     /// </summary>
     /// <param name="options"><see cref="HmacManagerOptions"/></param>
@@ -87,6 +93,7 @@ public class HmacManager : IHmacManager
     {
         Options = options;
         Factory = factory;
+        HasCustomSigningContent = factory is HmacFactory { HasCustomSigningContent: true };
         ResultFactory = resultFactory;
         Cache = cache;
         Logger = logger;
@@ -146,7 +153,7 @@ public class HmacManager : IHmacManager
             return (ResultFactory.Failure(), HmacMetrics.VerificationOutcome.Expired);
         }
 
-        if (incomingHmac.SigningFormat < Options.MinimumSigningFormat)
+        if (!HasCustomSigningContent && incomingHmac.SigningFormat < Options.MinimumSigningFormat)
         {
             HmacLog.VerificationSigningFormatRefused(
                 Logger, Options.Policy, incomingHmac.SigningFormat, Options.MinimumSigningFormat);
@@ -201,7 +208,8 @@ public class HmacManager : IHmacManager
         try
         {
             hmac = await Factory.CreateAsync(
-                request, Options.Policy, Options.Scheme, Options.SigningFormat);
+                request, Options.Policy, Options.Scheme,
+                HasCustomSigningContent ? SigningFormats.Version1 : Options.SigningFormat);
             if (hmac is not null)
             {
                 request.Headers.ReplaceHmacHeaders(Options.HeaderBuilder.CreateBuilder(Options, hmac).Build());
@@ -231,7 +239,7 @@ public class HmacManager : IHmacManager
 
     private string? SigningFormatTag(HmacResult result) =>
         result.Hmac is null ? null
-        : Options.HasCustomSigningContent ? HmacMetrics.CustomSigningFormat
+        : HasCustomSigningContent ? HmacMetrics.CustomSigningFormat
         : result.Hmac.SigningFormat.ToString(CultureInfo.InvariantCulture);
 
     private void RecordSigningFailure(HttpRequestMessage request)
@@ -255,23 +263,18 @@ public class HmacManager : IHmacManager
     /// </returns>
     private bool TryParseHmac(HttpRequestHeaders headers, out Hmac? value)
     {
-        // Read before the parser, which enumerates every header and so rewrites the ones .NET knows.
-        var hasHeaderValues = headers.TryParseHeaders(
-            Options.Scheme, SigningFormats.Version2, out var headerValues);
-
-        var hmacPartial = Options.HeaderParser.CreateParser(headers).Parse(out var signature);
+        // Read from a copy: the parser enumerates every header, which rewrites the ones .NET knows.
+        var hmacPartial = Options.HeaderParser.CreateParser(headers.Copy()).Parse(out var signature);
         var signingFormat = SigningFormats.FromSignature(signature);
-        if (signingFormat == SigningFormats.Version1)
-        {
-            hasHeaderValues = headers.TryParseHeaders(Options.Scheme, signingFormat, out headerValues);
-        }
+        var hasHeaderValues = (signingFormat == SigningFormats.Version1 ? headers.Copy() : headers)
+            .TryParseHeaders(Options.Scheme, signingFormat, out var headerValues);
 
-        // Format 2 signs the names, so it is verified against the ones this manager is configured
-        // with rather than the ones the caller sent.
+        // The names this manager is configured with rather than the ones the caller sent, so that a
+        // signature that covers them is only good for this policy and scheme.
         value = !hasHeaderValues ? null : new Hmac
         {
-            Policy = signingFormat == SigningFormats.Version2 ? Options.Policy : hmacPartial.Policy,
-            Scheme = signingFormat == SigningFormats.Version2 ? Options.Scheme?.Name : hmacPartial.Scheme,
+            Policy = Options.Policy,
+            Scheme = Options.Scheme?.Name,
             Signature = signature ?? string.Empty,
             DateRequested = hmacPartial.DateRequested,
             Nonce = hmacPartial.Nonce,

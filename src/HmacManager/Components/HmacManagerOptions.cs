@@ -46,11 +46,6 @@ public class HmacManagerOptions
     public int MinimumSigningFormat { get; init; } = SigningFormats.Version1;
 
     /// <summary>
-    /// Whether the policy builds its own signing content, which signing formats do not apply to.
-    /// </summary>
-    internal bool HasCustomSigningContent { get; init; }
-
-    /// <summary>
     /// Gets or sets the <see cref="IHmacHeaderBuilder"/> used to build headers.
     /// </summary>
     public required IHmacHeaderBuilder HeaderBuilder { get; init; }

@@ -20,6 +20,11 @@ public class HmacFactory : IHmacFactory
     public HmacFactory(IHmacSignatureProvider provider) => Provider = provider;
 
     /// <summary>
+    /// Whether the signatures are made over an application's own signing content.
+    /// </summary>
+    internal bool HasCustomSigningContent => Provider is HmacSignatureProvider { HasCustomSigningContent: true };
+
+    /// <summary>
     /// Creates an hmac from a http request, optionally based on a specified header scheme.
     /// </summary>
     /// <param name="request">A http request message.</param>
