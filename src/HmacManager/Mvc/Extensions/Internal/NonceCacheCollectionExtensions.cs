@@ -14,14 +14,10 @@ internal static class NonceCacheCollectionExtensions
     /// <summary>
     /// A function that returns default options for a given <see cref="NonceCacheType"/>.
     /// </summary>
-    /// <remarks>
-    /// By default, the max age for a nonce cache is set to 30 seconds.
-    /// </remarks>
     public static Func<NonceCacheType, NonceCacheOptions> DefaultOptionsAccessor = 
         cacheType => new NonceCacheOptions
         {
-            CacheType = cacheType,
-            MaxAgeInSeconds = 30
+            CacheType = cacheType
         };
 
     /// <summary>

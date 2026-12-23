@@ -209,9 +209,7 @@ signature covered, by name, and is present only on success.
 
 ```ts
 interface NonceStore {
-  tryAdd?(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
-  /** @deprecated */ has(nonce: string): Promise<boolean>;
-  /** @deprecated */ set(nonce: string, dateRequested: Date): Promise<void>;
+  tryAdd(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
 }
 ```
 
@@ -222,16 +220,14 @@ must claim atomically, and return `false` rather than store an entry whose
 expiry has already passed. A nonce whose window has closed never reaches the
 store at all, so a `false` is always reported as `replayed`.
 
-`has` and `set` are deprecated, and verification calls them only for a store
-without `tryAdd`: check-then-set, which is not atomic, with a TTL the store has
-to choose itself. The next major version makes `tryAdd` required and removes
-them; until then a store has to provide them, even as stubs.
+Version 3.0.0 removed the deprecated `has` and `set`, and made `tryAdd` required.
+A store that already implements `tryAdd` needs no change.
 
 The default `MemoryNonceStore` implements `tryAdd` atomically within one
 process:
 
 ```ts
-new MemoryNonceStore(maxAgeInSeconds?: number)   // window for the deprecated set; default 30
+new MemoryNonceStore()
 ```
 
 See [replay protection](../verifying-requests/#replay-protection) for a Redis

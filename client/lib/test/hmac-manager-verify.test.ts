@@ -236,8 +236,6 @@ test.each([4999, 5000, 5001])("HmacManager_Verify_Reports_A_Window_Closing_Durin
             }
         });
         const store = {
-            has: vi.fn(async () => false),
-            set: vi.fn(async () => {}),
             tryAdd: vi.fn(async (_nonce: string, _dateRequested: Date, _maxAgeInSeconds: number) => true)
         };
         const signer = new HmacManagerFactory([policy]);
@@ -256,8 +254,6 @@ test.each([4999, 5000, 5001])("HmacManager_Verify_Reports_A_Window_Closing_Durin
         if (elapsed < 5000) {
             assert.equal(store.tryAdd.mock.calls[0][2], 5);
         }
-        assert.equal(store.has.mock.calls.length, 0);
-        assert.equal(store.set.mock.calls.length, 0);
     } finally {
         vi.useRealTimers();
     }
@@ -277,8 +273,6 @@ test("HmacManager_Verify_Reports_A_Replay_Whose_Store_Round_Trip_Crosses_The_Win
         const inner = new MemoryNonceStore();
         let latency = 0;
         const store = {
-            has: async () => false,
-            set: async () => {},
             tryAdd: async (nonce: string, dateRequested: Date, maxAgeInSeconds: number) => {
                 const claimed = await inner.tryAdd(nonce, dateRequested, maxAgeInSeconds);
                 vi.setSystemTime(Date.now() + latency);

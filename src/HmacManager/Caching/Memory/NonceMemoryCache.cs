@@ -5,9 +5,7 @@ namespace HmacManager.Caching.Memory;
 /// <summary>
 /// Provides an in-memory cache implementation of <see cref="NonceCache"/> for storing nonces.
 /// </summary>
-// Re-declares INonceCache so the obsolete members below map to this class: NonceCache is where the
-// interface is implemented, so without it calls through INonceCache would reach the throwing defaults.
-internal class NonceMemoryCache : NonceCache, INonceCache
+internal class NonceMemoryCache : NonceCache
 {
     /// <summary>
     /// Gets the in-memory cache instance used to store nonces.
@@ -53,30 +51,6 @@ internal class NonceMemoryCache : NonceCache, INonceCache
             return Task.FromResult(true);
         }
     }
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task SetAsync(Guid nonce, DateTimeOffset dateRequested) =>
-        SetAsync(nonce, dateRequested, TimeSpan.FromSeconds(Options.MaxAgeInSeconds));
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task SetAsync(Guid nonce, DateTimeOffset dateRequested, TimeSpan maxAge)
-    {
-        if (TryGetTimeToLive(dateRequested + maxAge, out var timeToLive))
-        {
-            lock (GetLock(nonce))
-            {
-                Set(Options.CreateKey(nonce), timeToLive);
-            }
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task<bool> ContainsAsync(Guid nonce) => Task.FromResult(Contains(Options.CreateKey(nonce)));
 
     private bool Contains(string key) => Cache.TryGetValue(key, out _);
 

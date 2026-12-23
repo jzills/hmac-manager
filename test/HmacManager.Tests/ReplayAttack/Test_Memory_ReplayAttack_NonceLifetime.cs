@@ -12,7 +12,7 @@ public class Test_Memory_ReplayAttack_NonceLifetime
     {
         var cache = new NonceMemoryCache(
             new MemoryCache(Options.Create(new MemoryCacheOptions())),
-            new NonceCacheOptions { MaxAgeInSeconds = 30 }
+            new NonceCacheOptions()
         );
 
         var nonce = Guid.NewGuid();
