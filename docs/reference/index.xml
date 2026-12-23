@@ -593,6 +593,11 @@ data-copied-label="Copied!"
 &lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds. On an existing cluster, &lt;a href="../../kubernetes/hmacpolicy-crd/#the-spec"&gt;upgrade the CRD&lt;/a&gt; first.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Oldest &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;signing format&lt;/a&gt; to accept, &lt;code&gt;1&lt;/code&gt; or &lt;code&gt;2&lt;/code&gt;. On an existing cluster, &lt;a href="../../kubernetes/hmacpolicy-crd/#the-spec"&gt;upgrade the CRD&lt;/a&gt; first.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;—&lt;/td&gt;
 &lt;td&gt;Scheme name.&lt;/td&gt;

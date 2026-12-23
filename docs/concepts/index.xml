@@ -336,6 +336,11 @@ A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.&lt
 &lt;td&gt;&lt;code&gt;signingFormat: 1&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;minimumSigningFormat: 2&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href="../../kubernetes/hmacpolicy-crd/"&gt;&lt;code&gt;HmacPolicy&lt;/code&gt;&lt;/a&gt; spec and chart values&lt;/td&gt;
+&lt;td&gt;—&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat: 2&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;p&gt;To see whether anything still signs format 1, look at the &lt;code&gt;hmac_manager.signing_format&lt;/code&gt; tag on the &lt;a href="../../reference/metrics/"&gt;verifications metric&lt;/a&gt;.

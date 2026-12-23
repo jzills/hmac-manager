@@ -1969,6 +1969,11 @@ data-copied-label="Copied!"
 &lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds. On an existing cluster, &lt;a href="../../kubernetes/hmacpolicy-crd/#the-spec"&gt;upgrade the CRD&lt;/a&gt; first.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Oldest &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;signing format&lt;/a&gt; to accept, &lt;code&gt;1&lt;/code&gt; or &lt;code&gt;2&lt;/code&gt;. On an existing cluster, &lt;a href="../../kubernetes/hmacpolicy-crd/#the-spec"&gt;upgrade the CRD&lt;/a&gt; first.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;—&lt;/td&gt;
 &lt;td&gt;Scheme name.&lt;/td&gt;
@@ -2556,6 +2561,11 @@ A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.&lt
 &lt;td&gt;&lt;code&gt;signingFormat: 1&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;minimumSigningFormat: 2&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href="../../kubernetes/hmacpolicy-crd/"&gt;&lt;code&gt;HmacPolicy&lt;/code&gt;&lt;/a&gt; spec and chart values&lt;/td&gt;
+&lt;td&gt;—&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat: 2&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;p&gt;To see whether anything still signs format 1, look at the &lt;code&gt;hmac_manager.signing_format&lt;/code&gt; tag on the &lt;a href="../../reference/metrics/"&gt;verifications metric&lt;/a&gt;.
@@ -2806,6 +2816,11 @@ data-copied-label="Copied!"
 &lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds; minimum 0, default 0&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;no&lt;/td&gt;
+&lt;td&gt;Oldest &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;signing format&lt;/a&gt; to accept, &lt;code&gt;1&lt;/code&gt; or &lt;code&gt;2&lt;/code&gt;; default 1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;with a scheme&lt;/td&gt;
 &lt;td&gt;Scheme name, unique within the policy&lt;/td&gt;
@@ -2825,7 +2840,7 @@ data-copied-label="Copied!"
 &lt;p&gt;The resource is namespaced, with the short name &lt;code&gt;hmacpol&lt;/code&gt;.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Helm installs the CRD with the chart but never upgrades it.
-On a cluster whose CRD predates &lt;code&gt;clockSkewInSeconds&lt;/code&gt;, the API server drops the field, so the setting has no effect.
+On a cluster whose CRD predates &lt;code&gt;clockSkewInSeconds&lt;/code&gt; or &lt;code&gt;minimumSigningFormat&lt;/code&gt;, the API server drops the field, so the setting has no effect.
 Update the repository and apply the new chart&amp;rsquo;s CRD before using it:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;helm repo update
