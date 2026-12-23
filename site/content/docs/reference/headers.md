@@ -45,11 +45,12 @@ The ext-authz provider must forward these to the verifier, which is what
 includeRequestHeadersInCheck:
   - authorization
   - hmac-policy
+  - hmac-scheme
   - hmac-nonce
   - hmac-daterequested
 ```
 
-Names there are lowercase. Add `hmac-scheme` if your policies use schemes, and
+Names there are lowercase. Add every header your schemes sign, and
 `hmac-options` if you enable consolidated headers — a header that is not
 forwarded is a header the verifier cannot see, and the request fails as if it
 were unsigned. See [enforcement](../../kubernetes/enforcement/).

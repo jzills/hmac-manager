@@ -46,6 +46,11 @@ Run the script below to register hmac-manager as an Istio
 extensionProvider. It is idempotent and preserves any existing
 providers already configured in the MeshConfig.
 
+includeRequestHeadersInCheck lists every header that a scheme in
+this release's policies signs. If you create an HmacPolicy with
+kubectl, add the headers its schemes sign, or its requests are
+refused.
+
 Requires: python3, PyYAML
 
   PATCH=$(python3 << 'EOF'
@@ -71,10 +76,9 @@ providers.append({
         'service': '{{ include "hmac-manager.fullname" . }}.{{ .Values.namespace }}.svc.cluster.local',
         'port': {{ .Values.service.port }},
         'includeRequestHeadersInCheck': [
-            'authorization',
-            'hmac-policy',
-            'hmac-nonce',
-            'hmac-daterequested',
+{{- range include "hmac-manager.forwardedHeaders" . | fromJsonArray }}
+            '{{ . }}',
+{{- end }}
         ],
         'withRequestBody': {
             'maxRequestBytes': {{ .Values.istio.meshConfig.maxRequestBytes }},
@@ -107,10 +111,9 @@ EOF
       service: {{ include "hmac-manager.fullname" . }}.{{ .Values.namespace }}.svc.cluster.local
       port: {{ .Values.service.port }}
       includeRequestHeadersInCheck:
-        - authorization
-        - hmac-policy
-        - hmac-nonce
-        - hmac-daterequested
+{{- range include "hmac-manager.forwardedHeaders" . | fromJsonArray }}
+        - {{ . }}
+{{- end }}
       withRequestBody:
         maxRequestBytes: {{ .Values.istio.meshConfig.maxRequestBytes }}
         allowPartialMessage: {{ .Values.istio.meshConfig.allowPartialMessage }}
