@@ -9,9 +9,7 @@ namespace HmacManager.Caching.Distributed;
 /// <see cref="IDistributedCache"/> has no conditional write, so the claim is a read followed by a
 /// write: two copies of a request reaching different instances at the same moment can both pass.
 /// </remarks>
-// Re-declares INonceCache so the obsolete members below map to this class: NonceCache is where the
-// interface is implemented, so without it calls through INonceCache would reach the throwing defaults.
-internal class NonceDistributedCache : NonceCache, INonceCache
+internal class NonceDistributedCache : NonceCache
 {
     /// <summary>
     /// Gets the distributed cache instance used to store nonces.
@@ -48,22 +46,6 @@ internal class NonceDistributedCache : NonceCache, INonceCache
         await WriteAsync(key, timeToLive);
         return true;
     }
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task SetAsync(Guid nonce, DateTimeOffset dateRequested) =>
-        SetAsync(nonce, dateRequested, TimeSpan.FromSeconds(Options.MaxAgeInSeconds));
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task SetAsync(Guid nonce, DateTimeOffset dateRequested, TimeSpan maxAge) =>
-        TryGetTimeToLive(dateRequested + maxAge, out var timeToLive)
-            ? WriteAsync(Options.CreateKey(nonce), timeToLive)
-            : Task.CompletedTask;
-
-    /// <inheritdoc/>
-    [Obsolete("Use TryAddAsync.")]
-    public Task<bool> ContainsAsync(Guid nonce) => ExistsAsync(Options.CreateKey(nonce));
 
     private async Task<bool> ExistsAsync(string key) => await Cache.GetAsync(key) is not null;
 

@@ -6,12 +6,6 @@ namespace HmacManager.Caching;
 internal class NonceCacheOptions
 {
     /// <summary>
-    /// Gets or sets the maximum age, in seconds, for a nonce entry in the cache.
-    /// </summary>
-    /// <value>The default value is 30 seconds.</value>
-    public int MaxAgeInSeconds { get; set; } = 30;
-
-    /// <summary>
     /// Gets or sets the type of cache used for storing nonces.
     /// </summary>
     /// <value>The default value is <see cref="NonceCacheType.Memory"/>.</value>

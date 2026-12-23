@@ -132,5 +132,3 @@ await using var cache = new RedisNonceCache(Options.Create(
 Pass it to the `HmacManager` constructor, or put it in a `NonceCacheCollection`
 for `HmacManagerFactory`. Dispose it to close the connection it opened.
 
-`RedisNonceCache` implements `TryAddAsync`, which is all the library calls.
-The obsolete `SetAsync` and `ContainsAsync` throw `NotSupportedException`.

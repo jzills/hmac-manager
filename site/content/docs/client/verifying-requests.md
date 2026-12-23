@@ -117,20 +117,14 @@ const store: NonceStore = {
 
     const result = await redis.set(`hmac:nonce:${nonce}`, "1", "PX", remaining, "NX");
     return result === "OK";
-  },
-  // Deprecated and never called while tryAdd exists; required until the next major version.
-  has: async () => { throw new Error("Use tryAdd."); },
-  set: async () => { throw new Error("Use tryAdd."); }
+  }
 };
 
 const verifier = new HmacManagerFactory(policies, false, store);
 ```
 
-A store without `tryAdd` falls back to the deprecated `has` and `set` as
-separate calls, so concurrent replays can both pass, and its entries live for
-whatever TTL it picks rather than the policy's window. The .NET distributed
-cache has the same check-then-set limitation, because `IDistributedCache` has
-no atomic conditional write.
+The check and the write have to be one atomic operation, as `NX` makes them here.
+As separate calls, two concurrent copies of a request can both pass.
 
 ## Node, Express and friends
 
