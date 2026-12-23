@@ -411,7 +411,7 @@ The site is served at `j.zills.io`, the custom domain on the owner's user site, 
 4. `touch .nojekyll` (Pages runs branch-served content through Jekyll otherwise, which drops underscore-prefixed paths).
 5. Commits and pushes, skipping cleanly when nothing changed.
 
-**Concurrency**: the job shares `concurrency: { group: gh-pages }` with the `pages` job in `chart-release.yml`. Both do fetch/worktree/commit/push against the same branch, so without it they can interleave and one loses its commit.
+**Concurrency**: the `publish` job shares `concurrency: { group: gh-pages, queue: max }` with the `pages` job in `chart-release.yml`. Keep `queue: max` on both, and keep the group off the workflow as a whole: by default a newly queued job cancels the one already waiting, so a docs build could cancel a chart's publish. The workflow itself runs in a group per ref. Both do fetch/worktree/commit/push against the same branch, so without it they can interleave and one loses its commit.
 
 **Branch protection**: consider requiring the `Build` check on `main` and `develop` alongside the existing five.
 
