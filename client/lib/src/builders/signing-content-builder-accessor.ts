@@ -11,5 +11,13 @@ export default class SigningContentBuilderAccessor extends SigningContentBuilder
 
     createBuilder = () => new SigningContentBuilderAccessor(this.signingContentAccessor);
 
-    build = () => this.signingContentAccessor(this.context);
+    build = async () => {
+        const signingContent = await this.signingContentAccessor(this.context);
+        if (typeof signingContent !== "string" || signingContent.trim().length === 0) {
+            // The signature of nothing covers nothing, so it would fit any request.
+            throw new Error("The signingContentAccessor returned no signing content.");
+        }
+
+        return signingContent;
+    }
 }

@@ -196,6 +196,7 @@ type HmacVerificationFailureReason =
   | "headers-malformed"
   | "policy-not-found"
   | "expired"
+  | "signing-format-refused"
   | "replayed"
   | "signature-mismatch"
   | "verification-error";
@@ -259,6 +260,8 @@ Pass `body` for any request that has one — the content hash is over the raw
 bytes, and a re-serialised parsed body does not reproduce them. See
 [Node, Express and friends](../verifying-requests/#node-express-and-friends).
 
+HTTP/2 requests from Node's compatibility API work the same way.
+
 A request that cannot be verified does not throw.
 It comes back as a stand-in that `verify` rejects with `request-malformed`.
 A `baseUrl` that is not a URL does throw.
@@ -273,6 +276,7 @@ type Hmac = {
   nonce: string;
   signingContent: string;
   signature: string;
+  signingFormat?: 1 | 2;  // absent with a signingContentAccessor
   signedHeaders: string[] | null;
 };
 ```

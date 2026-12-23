@@ -7,15 +7,11 @@ import { getSigningFormats } from "../utilities/signing-format";
  * Represents a collection of HMAC policies and their associated schemes.
  */
 export default class HmacPolicyCollection {
-    /** 
-     * A collection of HMAC policies, where the key is a unique identifier and the value is the corresponding HmacPolicy.
+    /**
+     * The policies by name. A map and not a plain object, whose inherited members a request
+     * could name: `Hmac-Policy: toString` would resolve to a function.
      */
-    private readonly policies: { [key: string]: HmacPolicy } = {};
-
-    /** 
-     * A collection of HMAC schemes, where the key is a unique identifier and the value is the corresponding HmacScheme.
-     */
-    private readonly schemes: { [key: string]: HmacScheme } = {};
+    private readonly policies = new Map<string, HmacPolicy>();
 
     /**
      * Creates an instance of HmacPolicyCollection.
@@ -27,11 +23,7 @@ export default class HmacPolicyCollection {
             // Checked here so that bad values fail at startup, not on the first request.
             getClockSkewInSeconds(policy);
             getSigningFormats(policy);
-            this.policies[policy.name] = policy;
-
-            for (const scheme of policy.schemes) {
-                this.schemes[this.concat(policy.name, scheme.name)] = scheme;
-            }
+            this.policies.set(policy.name, policy);
         }
     }
 
@@ -43,18 +35,12 @@ export default class HmacPolicyCollection {
      * @returns A tuple containing the matching HMAC policy and scheme, or null if not found.
      */
     get(policy: string, scheme: string | null = null): [HmacPolicy | null, HmacScheme | null] {
-        // Normalised to null rather than returned raw. Both lookups are index
-        // accesses into a plain object, so a miss is `undefined` while this
-        // signature promises `null` — and a signature that says null while the
-        // value is undefined is what made the missing scheme check in
-        // HmacManagerFactory.create easy to overlook.
-        const matchingPolicy = this.policies[policy] ?? null;
-        const matchingScheme = this.schemes[this.concat(policy, scheme)] ?? null;
+        const matchingPolicy = this.policies.get(policy) ?? null;
+
+        // The last of two with the same name, as for policies.
+        const matchingScheme = scheme === null ? null :
+            matchingPolicy?.schemes.findLast(({ name }) => name === scheme) ?? null;
+
         return [matchingPolicy, matchingScheme];
     }
-
-    private concat = (
-        policy: string,
-        scheme: string | null = null
-    ): string => `${policy}:${scheme}`;
 }

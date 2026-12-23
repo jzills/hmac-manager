@@ -43,7 +43,7 @@ npx vitest run        # the suite
 npx vitest run test/hmac-manager-verify.test.ts   # one file
 ```
 
-Run all three. `npm run build` does not check types and `vitest` does not either — see the `pr.yml` section below.
+Run all three. `npm run build` does not check the types of `src` and `vitest` does not either — see the `pr.yml` section below. What the build does check, in its `postbuild` step, is that the types of the built package resolve for a consumer on `nodenext` (`test-package/`): a declaration import without an extension turns every type into `any` without an error.
 
 ## Architecture Overview
 

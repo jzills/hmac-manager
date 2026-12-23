@@ -123,7 +123,8 @@ const toRequest = (
 
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
-        if (value === undefined) {
+        // HTTP/2 lists the request line among the headers, as `:method`, `:path` and so on.
+        if (value === undefined || name.startsWith(":")) {
             continue;
         }
 
@@ -138,7 +139,7 @@ const toRequest = (
     // A Request may not carry a body on GET or HEAD, so the signature cannot be checked
     // against one. Dropping it would verify the request without it, and leave the
     // application holding a body nothing vouched for.
-    const hasBody = options.body !== undefined && options.body.length > 0;
+    const hasBody = getHasBody(request, options);
     if (hasBody && (method === "GET" || method === "HEAD")) {
         throw new Error(`A ${method} request with a body cannot be verified.`);
     }
@@ -148,6 +149,28 @@ const toRequest = (
         headers,
         ...(hasBody ? { body: toBodyInit(options.body!) } : {})
     });
+};
+
+/**
+ * Whether there is a body to verify, having checked that what was passed can be the one sent.
+ *
+ * A body that was left out or passed in its parsed form would otherwise read as no body at
+ * all. If the caller signed none, the request would verify, and the application would go on
+ * to use a body nothing vouched for.
+ */
+const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions): boolean => {
+    if (body != null && typeof body !== "string" && !(ArrayBuffer.isView(body) && "length" in body)) {
+        throw new Error("Pass the raw bytes of the body to fromNodeRequest, not a parsed one.");
+    }
+
+    const hasBody = body != null && body.length > 0;
+    const isExpected = Number(request.headers["content-length"] ?? 0) > 0 ||
+        (request.headers["transfer-encoding"] !== undefined && body == null);
+    if (isExpected && !hasBody) {
+        throw new Error("The request has a body. Pass its raw bytes to fromNodeRequest as `body`.");
+    }
+
+    return hasBody;
 };
 
 /**
@@ -215,7 +238,8 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
         (isEncrypted ? "https" : "http");
 
     const host = (options.trustProxy === true ? header("x-forwarded-host") : undefined) ??
-        header("host");
+        header("host") ??
+        header(":authority");
 
     if (host === undefined || host.length === 0) {
         throw new Error(
