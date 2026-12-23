@@ -72,17 +72,46 @@ public class Test_HmacPolicyCollectionReloader
     }
 
     [Test]
-    public void Reload_WithEmptySection_LeavesPreviousPoliciesUnchanged()
+    public void Reload_WithMissingSection_LeavesPreviousPoliciesUnchanged()
     {
         var (policies, root) = Build(BuildJson(("PolicyA", GuidA, "key-a-v1")));
 
-        // An empty document binds zero policies.
+        // What a file that is briefly unreadable looks like, so not taken as every policy removed.
         File.WriteAllText(Path, "{}");
         Assert.DoesNotThrow(() => root.Reload());
 
         Assert.IsTrue(policies.TryGetValue("PolicyA", out var policyA));
         Assert.AreEqual(Encode("key-a-v1"), policyA.Keys.PrivateKey);
     }
+
+#if NET10_0_OR_GREATER // Before .NET 10 the JSON provider reads an empty array as a missing section.
+    [Test]
+    public void Reload_WithEmptyArray_RemovesTheLastPolicy()
+    {
+        var (policies, root) = Build(BuildJson(("PolicyA", GuidA, "key-a-v1")));
+
+        // What the operator writes once the last HmacPolicy is deleted.
+        File.WriteAllText(Path, """{"HmacManager":[]}""");
+        root.Reload();
+        Assert.That(policies.Values, Is.Empty);
+
+        File.WriteAllText(Path, BuildJson(("PolicyB", GuidB, "key-b-v1")));
+        root.Reload();
+        CollectionAssert.AreEquivalent(new[] { "PolicyB" }, policies.Values.Select(p => p.Name));
+    }
+
+    [Test]
+    public void AddHmacManager_WithEmptyArray_StartsWithNoPolicies()
+    {
+        var (policies, _) = Build("""{"HmacManager":[]}""");
+
+        Assert.That(policies.Values, Is.Empty);
+    }
+#endif
+
+    [Test]
+    public void AddHmacManager_WithMissingSection_Throws() =>
+        Assert.Throws<System.Configuration.ConfigurationErrorsException>(() => Build("{}"));
 
     [Test]
     public void Reload_WithTransientInvalidPrivateKey_LeavesPreviousPoliciesUnchanged()

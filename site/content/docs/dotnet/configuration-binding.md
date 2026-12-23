@@ -80,6 +80,18 @@ The reloader reports the policy set it loaded at startup and on every change at
 `Information` (events 1210 and 1211); a reload that fails keeps the previous
 set and says so at `Warning` (event 1212). See [logging](../logging/).
 
+An empty array, `"HmacManager": []`, removes every policy: all requests are then
+refused until a policy is added.
+A section that is missing altogether is different.
+On a reload it counts as a failure and keeps the previous set, because a file
+that is briefly unreadable looks the same, and at startup it throws.
+
+{{% hm-note kind="warn" %}}
+On .NET 8 the JSON provider reports an empty array as a missing section, so
+emptying the array there keeps the previous policies until a restart.
+To revoke the last policy on .NET 8, restart the application.
+{{% /hm-note %}}
+
 ## With events
 
 The `IConfigurationSection` overload of `AddHmac` takes `HmacEvents` as an
