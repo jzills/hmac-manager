@@ -76,11 +76,11 @@ binds:
 ```
 
 {{% hm-note kind="warn" %}}
-Private keys are injected separately, as environment variables
-(`HmacManager__0__Keys__PrivateKey` and so on), and must never be written into
-the config file. Under Helm the
-[operator](../hmacpolicy-crd/) maintains both the file and those variables from
-`HmacPolicy` resources, sourcing keys from Secrets.
+The `config.json` file comes from a ConfigMap, so never write a private key into it.
+Mount each key as a file under `/etc/hmac-manager/secrets`, or set it as an
+environment variable, named `HmacManager__0__Keys__PrivateKey` and so on.
+The `policies.json` file does contain the keys, so it belongs in a Secret, which
+is where the [operator](../hmacpolicy-crd/) puts it.
 {{% /hm-note %}}
 
 ## Development signing endpoint
