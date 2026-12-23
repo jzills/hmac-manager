@@ -86,6 +86,23 @@ public class Test_PolicyConfiguration
     }
 #endif
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Test_OtherSettings_MountedBesideThePolicies_AreRead(bool hasPoliciesJson)
+    {
+        WriteConfigMap("a");
+        WriteKeyFiles("a");
+        File.WriteAllText(Path.Combine(_directory, "secrets", "ConnectionStrings__Redis"), "redis:6379");
+        if (hasPoliciesJson)
+        {
+            WritePoliciesJson("a");
+        }
+
+        Assert.That(Start(), Is.EqualTo(new[] { "a:key-a" }));
+        Assert.That(_configuration.GetConnectionString("Redis"), Is.EqualTo("redis:6379"));
+        Assert.That(_configuration["policies.json"], Is.Null);
+    }
+
     [Test]
     public async Task Test_AChangedFile_IsPickedUpWithoutARestart()
     {

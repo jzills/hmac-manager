@@ -145,8 +145,9 @@ if (metricsEnabled)
 }
 
 // Catch-all: Envoy HTTP ext-authz forwards the original request's method and path
-// to the ext-authz service, so this must match any method and any path.
-app.MapFallback(async (HttpContext ctx, ExtAuthzHandler handler) =>
+// to the ext-authz service, so this must match any method and any path. The pattern is spelled
+// out because the default one leaves out paths that look like a file, such as /report.pdf.
+app.MapFallback("{*path}", async (HttpContext ctx, ExtAuthzHandler handler) =>
     await handler.CheckAsync(ctx));
 
 app.Run();

@@ -197,17 +197,19 @@ Covers changes to `kubernetes/chart/`.
 `Chart.yaml` contains two version fields:
 
 - `version` — the chart version; bump when templates or values change
-- `appVersion` — the Docker image version the chart deploys; bump when releasing a new service version
+- `appVersion` — the service version the chart is for, shown as a label and by `helm list`; it does not choose an image
 
-If you are releasing a new service version alongside a chart update, update `appVersion` in `Chart.yaml` on the release branch before merging.
+The images come from `image.tag` and `operator.image.tag` in `values.yaml`.
+
+If the chart should deploy a new service or operator version, update its tag in `values.yaml` on the release branch before merging, and `appVersion` along with `image.tag`.
 
 ```bash
 # 1. Cut a release branch from develop
 git checkout develop && git pull origin develop
 git checkout -b release/chart/v1.5.0
 
-# 2. Bump the chart version (and appVersion if targeting a new service version)
-#    Edit kubernetes/chart/Chart.yaml: version: "1.5.0" (and appVersion if needed)
+# 2. Bump the chart version (and the image tags and appVersion if targeting new images)
+#    Edit kubernetes/chart/Chart.yaml: version: "1.5.0", and values.yaml if an image changes
 git commit -am "chore: bump chart version to 1.5.0"
 git push origin release/chart/v1.5.0
 
@@ -298,7 +300,7 @@ When the Redis package needs a change in `src/`, release `HmacManager` first and
 When a service change also requires chart changes (e.g., new env var in values.yaml), release them in order:
 
 1. **Service first** — merge `release/service/vX.Y.Z` → `main`, tag `service/vX.Y.Z`
-2. **Chart second** — on the chart release branch, update `appVersion` to match, merge → `main`, tag `chart/vX.Y.Z`
+2. **Chart second** — on the chart release branch, update `image.tag` and `appVersion` to match, merge → `main`, tag `chart/vX.Y.Z`
 
 This ensures the Docker image exists on Docker Hub before the chart that references it is published.
 

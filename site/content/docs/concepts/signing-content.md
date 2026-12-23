@@ -74,7 +74,7 @@ Upgrade verifiers before signers.
 A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.
 {{% /hm-note %}}
 
-1. **Upgrade every verifier to v3.0.0.** It accepts both formats.
+1. **Upgrade every verifier.** The .NET library and the npm client accept both formats from v3.0.0, and the ext-authz service from v0.7.0.
 2. **Upgrade the signers.** A signer that calls a verifier you cannot upgrade yet can keep format 1 for that policy.
 3. **Refuse format 1 on each policy** once nothing signs it. Until then, the weakness above remains for that policy.
 

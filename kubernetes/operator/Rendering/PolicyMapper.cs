@@ -15,10 +15,10 @@ public static class PolicyMapper
             PrivateKey: privateKey,
             ContentHashAlgorithm: cr.Spec.Algorithms.ContentHash.ToString(),
             SigningHashAlgorithm: cr.Spec.Algorithms.SigningHash.ToString(),
-            NonceMaxAgeInSeconds: cr.Spec.Nonce.MaxAgeInSeconds,
+            NonceMaxAgeInSeconds: (int)cr.Spec.Nonce.MaxAgeInSeconds,
             Schemes: ToResolvedSchemes(cr),
-            ClockSkewInSeconds: cr.Spec.ClockSkewInSeconds,
-            MinimumSigningFormat: cr.Spec.MinimumSigningFormat);
+            ClockSkewInSeconds: (int)cr.Spec.ClockSkewInSeconds,
+            MinimumSigningFormat: (int)cr.Spec.MinimumSigningFormat);
 
     public static IReadOnlyList<ResolvedScheme> ToResolvedSchemes(V1HmacPolicy cr) =>
         cr.Spec.Schemes

@@ -64,21 +64,41 @@ public class SecretRecheckTests
         Assert.That(_logs.TakeEventIds(), Is.Empty);
     }
 
+    [Test]
+    public async Task A_policy_is_not_ready_until_it_is_published()
+    {
+        SetUp(watchesOneNamespace: true);
+        _cluster.PrivateKey = Key1;
+        _cluster.FailsToSaveSecret = true;
+
+        Assert.ThrowsAsync<InvalidOperationException>(RecheckAsync);
+        Assert.That(_cluster.StatusUpdates, Is.Empty);
+
+        _cluster.FailsToSaveSecret = false;
+        await RecheckAsync();
+        Assert.That(_cluster.StatusUpdates, Is.EqualTo(new[] { "late:Ready" }));
+    }
+
+    [Test]
+    public void A_status_that_cannot_be_written_does_not_hold_the_other_policies_back()
+    {
+        SetUp(watchesOneNamespace: true);
+        _cluster.PrivateKey = Key1;
+        _cluster.Others.Add(CreatePolicy("other", _cluster.Policy.Metadata.NamespaceProperty));
+        _cluster.FailsToUpdateStatusOf = "late";
+
+        Assert.ThrowsAsync<InvalidOperationException>(RecheckAsync);
+        Assert.That(_cluster.PoliciesJson, Does.Contain("\"late\"").And.Contain("\"other\""));
+        Assert.That(_cluster.StatusUpdates, Is.EqualTo(new[] { "other:Ready" }));
+    }
+
     // The namespace is unique because the controller remembers what it last published to each.
     private void SetUp(bool watchesOneNamespace)
     {
         var @namespace = $"test-{Guid.NewGuid():N}";
         var client = DispatchProxy.Create<IKubernetesClient, FakeCluster>();
         _cluster = (FakeCluster)(object)client;
-        _cluster.Policy = new V1HmacPolicy
-        {
-            Metadata = new V1ObjectMeta { Name = "late", NamespaceProperty = @namespace },
-            Spec = new V1HmacPolicy.PolicySpec
-            {
-                PublicKey = Guid.NewGuid().ToString(),
-                PrivateKeySecretRef = new V1HmacPolicy.SecretKeyReference { Name = "late", Key = "key" }
-            }
-        };
+        _cluster.Policy = CreatePolicy("late", @namespace);
 
         _logs = new RecordingLoggerProvider();
         _provider = new ServiceCollection()
@@ -89,6 +109,16 @@ public class SecretRecheckTests
             .BuildServiceProvider();
     }
 
+    private static V1HmacPolicy CreatePolicy(string name, string @namespace) => new()
+    {
+        Metadata = new V1ObjectMeta { Name = name, NamespaceProperty = @namespace },
+        Spec = new V1HmacPolicy.PolicySpec
+        {
+            PublicKey = Guid.NewGuid().ToString(),
+            PrivateKeySecretRef = new V1HmacPolicy.SecretKeyReference { Name = name, Key = "key" }
+        }
+    };
+
     private Task RecheckAsync() => _provider.GetRequiredService<SecretRecheckService>().RecheckAsync(default);
 
     public class FakeCluster : DispatchProxy
@@ -96,21 +126,30 @@ public class SecretRecheckTests
         public V1HmacPolicy Policy { get; set; } = null!;
         public string? PrivateKey { get; set; }
         public string? PoliciesJson { get; private set; }
+        public List<V1HmacPolicy> Others { get; } = [];
+        public List<string> StatusUpdates { get; } = [];
+        public bool FailsToSaveSecret { get; set; }
+        public string? FailsToUpdateStatusOf { get; set; }
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             switch (method!.Name, args![0])
             {
                 case ("ListAsync", _):
-                    return Task.FromResult<IList<V1HmacPolicy>>([Policy]);
+                    return Task.FromResult<IList<V1HmacPolicy>>([Policy, .. Others]);
                 case ("GetAsync", _):
                     return Task.FromResult(PrivateKey is null
                         ? null
                         : new V1Secret { Data = new Dictionary<string, byte[]> { ["key"] = Encoding.UTF8.GetBytes(PrivateKey) } });
+                case ("UpdateStatusAsync", V1HmacPolicy policy) when policy.Metadata.Name == FailsToUpdateStatusOf:
+                    return Task.FromException<V1HmacPolicy>(new InvalidOperationException("conflict"));
                 case ("UpdateStatusAsync", V1HmacPolicy policy):
+                    StatusUpdates.Add($"{policy.Metadata.Name}:{policy.Status!.Phase}");
                     return Task.FromResult(policy);
                 case ("SaveAsync", V1ConfigMap configMap):
                     return Task.FromResult(configMap);
+                case ("SaveAsync", V1Secret) when FailsToSaveSecret:
+                    return Task.FromException<V1Secret>(new InvalidOperationException("quota"));
                 case ("SaveAsync", V1Secret secret):
                     PoliciesJson = Encoding.UTF8.GetString(secret.Data["policies.json"]);
                     return Task.FromResult(secret);
