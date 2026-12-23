@@ -93,6 +93,7 @@ data-copied-label="Copied!"
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nt"&gt;includeRequestHeadersInCheck&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;- &lt;span class="l"&gt;authorization&lt;/span&gt;&lt;span class="w"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;- &lt;span class="l"&gt;hmac-policy&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;- &lt;span class="l"&gt;hmac-scheme&lt;/span&gt;&lt;span class="w"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;- &lt;span class="l"&gt;hmac-nonce&lt;/span&gt;&lt;span class="w"&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;- &lt;span class="l"&gt;hmac-daterequested&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
@@ -106,7 +107,7 @@ data-copied-label="Copied!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
-&lt;p&gt;Names there are lowercase. Add &lt;code&gt;hmac-scheme&lt;/code&gt; if your policies use schemes, and
+&lt;p&gt;Names there are lowercase. Add every header your schemes sign, and
 &lt;code&gt;hmac-options&lt;/code&gt; if you enable consolidated headers — a header that is not
 forwarded is a header the verifier cannot see, and the request fails as if it
 were unsigned. See &lt;a href="../../kubernetes/enforcement/"&gt;enforcement&lt;/a&gt;.&lt;/p&gt;
@@ -2308,7 +2309,7 @@ prints a ready-to-run script after install; the manual equivalent is:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;kubectl patch configmap istio -n istio-system --type merge -p &lt;span class="s1"&gt;&amp;#39;{
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;data&amp;#34;: {
-&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;mesh&amp;#34;: &amp;#34;extensionProviders:\n- name: hmac-manager\n envoyExtAuthzHttp:\n service: hmac-manager.hmac-system.svc.cluster.local\n port: 8080\n includeRequestHeadersInCheck:\n - authorization\n - hmac-policy\n - hmac-nonce\n - hmac-daterequested\n withRequestBody:\n maxRequestBytes: 8192\n allowPartialMessage: false\n&amp;#34;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;mesh&amp;#34;: &amp;#34;extensionProviders:\n- name: hmac-manager\n envoyExtAuthzHttp:\n service: hmac-manager.hmac-system.svc.cluster.local\n port: 8080\n includeRequestHeadersInCheck:\n - authorization\n - hmac-policy\n - hmac-scheme\n - hmac-nonce\n - hmac-daterequested\n withRequestBody:\n maxRequestBytes: 8192\n allowPartialMessage: false\n&amp;#34;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; }
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt;}&amp;#39;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;kubectl rollout restart deployment/istiod -n istio-system&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
@@ -3390,7 +3391,7 @@ after install; the manual equivalent:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;kubectl patch configmap istio -n istio-system --type merge -p &lt;span class="s1"&gt;&amp;#39;{
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;data&amp;#34;: {
-&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;mesh&amp;#34;: &amp;#34;extensionProviders:\n- name: hmac-manager\n envoyExtAuthzHttp:\n service: hmac-manager.hmac-system.svc.cluster.local\n port: 8080\n includeRequestHeadersInCheck:\n - authorization\n - hmac-policy\n - hmac-nonce\n - hmac-daterequested\n withRequestBody:\n maxRequestBytes: 8192\n allowPartialMessage: false\n&amp;#34;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; &amp;#34;mesh&amp;#34;: &amp;#34;extensionProviders:\n- name: hmac-manager\n envoyExtAuthzHttp:\n service: hmac-manager.hmac-system.svc.cluster.local\n port: 8080\n includeRequestHeadersInCheck:\n - authorization\n - hmac-policy\n - hmac-scheme\n - hmac-nonce\n - hmac-daterequested\n withRequestBody:\n maxRequestBytes: 8192\n allowPartialMessage: false\n&amp;#34;
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt; }
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="s1"&gt;}&amp;#39;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;kubectl rollout restart deployment/istiod -n istio-system&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
@@ -3411,6 +3412,10 @@ verifier — without them it cannot rebuild the
 lets it hash the body; &lt;code&gt;maxRequestBytes&lt;/code&gt; bounds how large a body it will read,
 and &lt;code&gt;allowPartialMessage: false&lt;/code&gt; means a body over that limit is rejected
 rather than hashed incompletely, which would fail verification anyway.&lt;/p&gt;
+&lt;p&gt;If a policy has &lt;a href="../../concepts/schemes/"&gt;schemes&lt;/a&gt;, add every header they sign,
+in lowercase.
+The script in &lt;code&gt;NOTES.txt&lt;/code&gt; already includes the ones from &lt;code&gt;values.policies&lt;/code&gt;, but
+not those of an &lt;code&gt;HmacPolicy&lt;/code&gt; that you create with &lt;code&gt;kubectl&lt;/code&gt;.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;This patch replaces the &lt;code&gt;mesh&lt;/code&gt; key. If your cluster already has MeshConfig
 settings there, merge rather than overwrite — read the existing value first.&lt;/p&gt;
