@@ -463,12 +463,12 @@ data-copied-label="Copied!"
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;with a scheme&lt;/td&gt;
-&lt;td&gt;Scheme name&lt;/td&gt;
+&lt;td&gt;Scheme name, unique within the policy&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].headers[].name&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;with a header&lt;/td&gt;
-&lt;td&gt;Header name&lt;/td&gt;
+&lt;td&gt;with a scheme&lt;/td&gt;
+&lt;td&gt;Header name; a scheme needs at least one&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].headers[].claimType&lt;/code&gt;&lt;/td&gt;
