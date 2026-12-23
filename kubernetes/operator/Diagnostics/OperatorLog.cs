@@ -54,6 +54,15 @@ internal static partial class OperatorLog
         Message = "Reconciled namespace {Namespace} to an empty policy set. Every request verified against the aggregate configuration will now be rejected.")]
     public static partial void ReconciledToEmptyPolicySet(ILogger logger, string @namespace);
 
+    /// <summary>
+    /// Records that the periodic rebuild failed, so a changed Secret has not been picked up yet.
+    /// </summary>
+    [LoggerMessage(
+        EventId = 2003,
+        Level = LogLevel.Warning,
+        Message = "Checking the referenced Secrets for changes failed. The next attempt is in {Seconds} seconds.")]
+    public static partial void RecheckFailed(ILogger logger, Exception exception, double seconds);
+
     // ---------------------------------------------------------------------------------------------
     // Policy resolution — 2100–2199
     // ---------------------------------------------------------------------------------------------
