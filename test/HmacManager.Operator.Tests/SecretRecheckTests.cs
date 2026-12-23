@@ -92,6 +92,47 @@ public class SecretRecheckTests
         Assert.That(_cluster.StatusUpdates, Is.EqualTo(new[] { "other:Ready" }));
     }
 
+    [TestCase("my-secret/key")]
+    [TestCase("..")]
+    [TestCase("My_Secret")]
+    [TestCase("secret ")]
+    public async Task A_name_no_secret_can_have_does_not_hold_the_other_policies_back(string name)
+    {
+        SetUp(watchesOneNamespace: true);
+        _cluster.PrivateKey = Key1;
+        var mistyped = CreatePolicy("mistyped", _cluster.Policy.Metadata.NamespaceProperty);
+        mistyped.Spec.PrivateKeySecretRef!.Name = name;
+        _cluster.Others.Add(mistyped);
+
+        await RecheckAsync();
+
+        Assert.That(_cluster.PoliciesJson, Does.Contain("\"late\"").And.Not.Contain("\"mistyped\""));
+        Assert.That(_cluster.StatusUpdates, Is.EqualTo(new[] { "late:Ready", "mistyped:Invalid" }));
+    }
+
+    [Test]
+    public void A_secret_that_cannot_be_read_leaves_the_published_policies_alone()
+    {
+        SetUp(watchesOneNamespace: true);
+        _cluster.PrivateKey = Key1;
+        _cluster.FailsToReadSecret = "late";
+
+        Assert.ThrowsAsync<InvalidOperationException>(RecheckAsync);
+        Assert.That(_cluster.PoliciesJson, Is.Null);
+    }
+
+    [Test]
+    public void A_namespace_that_fails_does_not_hold_the_others_back()
+    {
+        SetUp(watchesOneNamespace: false);
+        _cluster.PrivateKey = Key1;
+        _cluster.FailsToReadSecret = "late";
+        _cluster.Others.Add(CreatePolicy("other", $"test-{Guid.NewGuid():N}"));
+
+        Assert.ThrowsAsync<InvalidOperationException>(RecheckAsync);
+        Assert.That(_cluster.PoliciesJson, Does.Contain("\"other\"").And.Not.Contain("\"late\""));
+    }
+
     // The namespace is unique because the controller remembers what it last published to each.
     private void SetUp(bool watchesOneNamespace)
     {
@@ -130,13 +171,19 @@ public class SecretRecheckTests
         public List<string> StatusUpdates { get; } = [];
         public bool FailsToSaveSecret { get; set; }
         public string? FailsToUpdateStatusOf { get; set; }
+        public string? FailsToReadSecret { get; set; }
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             switch (method!.Name, args![0])
             {
                 case ("ListAsync", _):
-                    return Task.FromResult<IList<V1HmacPolicy>>([Policy, .. Others]);
+                    return Task.FromResult<IList<V1HmacPolicy>>(new[] { Policy }.Concat(Others)
+                        .Where(policy => args[0] is not string @namespace || policy.Metadata.NamespaceProperty == @namespace)
+                        .ToList());
+                // As the API server answers for a path that is not a Secret's.
+                case ("GetAsync", string name) when name == FailsToReadSecret || name.Contains('/') || name == "..":
+                    return Task.FromException<V1Secret?>(new InvalidOperationException("Forbidden"));
                 case ("GetAsync", _):
                     return Task.FromResult(PrivateKey is null
                         ? null

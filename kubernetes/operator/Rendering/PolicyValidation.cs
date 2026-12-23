@@ -33,8 +33,8 @@ public static class PolicyValidation
             return (false, $"publicKey \"{publicKey}\" is not a valid GUID.");
         }
 
-        // The resource holds them as 64-bit numbers, which is all the API server limits them to: a
-        // narrower type there would fail to read the whole list of policies over one of them.
+        // The resource reads a number of any size, clamped to 64 bits: failing on one there would
+        // fail to read the whole list of policies.
         if (nonceMaxAgeInSeconds is < 1 or > int.MaxValue)
         {
             return (false, $"nonce.maxAgeInSeconds must be between 1 and {int.MaxValue}.");

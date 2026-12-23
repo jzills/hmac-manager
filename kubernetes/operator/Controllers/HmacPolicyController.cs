@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using HmacManager.Operator.Diagnostics;
 using HmacManager.Operator.Entities;
 using HmacManager.Operator.Rendering;
@@ -151,6 +152,9 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         }
     }
 
+    /// <summary>A DNS subdomain, which is what Kubernetes requires the name of a Secret to be.</summary>
+    private static readonly Regex SecretName = new(@"^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\z");
+
     private async Task<(string? PrivateKey, Action? LogUnresolved)> ResolvePrivateKeyAsync(V1HmacPolicy policy, string @namespace, CancellationToken cancellationToken)
     {
         // Both failures below end up as the same "no private key available" status message, so each
@@ -162,7 +166,13 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
                 OperatorLog.PrivateKeyReferenceMissing(_logger, policy.Metadata.Name, @namespace));
         }
 
-        var secret = await _client.GetAsync<V1Secret>(reference.Name, @namespace, cancellationToken);
+        // A name no Secret can have is not looked up. The client puts it in the request path as it
+        // is, so "secret/key" asks for something the operator has no access to, and that failure
+        // would stop every policy from being published. Any other failure should do exactly that:
+        // it says nothing about the Secret, and leaving the policy out would revoke its key.
+        var secret = SecretName.IsMatch(reference.Name)
+            ? await _client.GetAsync<V1Secret>(reference.Name, @namespace, cancellationToken)
+            : null;
         if (secret?.Data is null || !secret.Data.TryGetValue(reference.Key, out var value))
         {
             return (null, () => OperatorLog.PrivateKeyNotResolved(
