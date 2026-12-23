@@ -2,6 +2,7 @@ import HmacHeaderParser from "./hmac-header-parser";
 import { HmacAuthenticationDefaults } from "../hmac-authentication-defaults";
 import MissingHeaderError from "../exceptions/missing-header-error";
 import BadHeaderFormatError from "../exceptions/bad-header-format-error";
+import { fromBase64Utf8, unescapeOption } from "../utilities/options-encoding";
 
 /**
  * Reads HMAC details out of the single consolidated `Hmac-Options` header.
@@ -59,7 +60,7 @@ export default class HmacOptionsHeaderParser extends HmacHeaderParser {
 
         let decoded: string;
         try {
-            decoded = atob(options);
+            decoded = fromBase64Utf8(options);
         } catch {
             // atob throws InvalidCharacterError on anything that is not valid base64.
             // Rethrown as a header error so a caller sees the same failure shape for
@@ -85,7 +86,7 @@ export default class HmacOptionsHeaderParser extends HmacHeaderParser {
             for (const name of names) {
                 const prefix = `${name}=`;
                 if (pair.startsWith(prefix)) {
-                    values.set(name, pair.substring(prefix.length));
+                    values.set(name, unescapeOption(pair.substring(prefix.length)));
                     break;
                 }
             }

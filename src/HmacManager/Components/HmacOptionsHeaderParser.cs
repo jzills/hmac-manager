@@ -89,7 +89,7 @@ public class HmacOptionsHeaderParser : HmacHeaderParser
                 {
                     if (splitValue.StartsWith(header.Value))
                     {
-                        result[header.Key] = splitValue.Substring(header.Value.Length);
+                        result[header.Key] = HmacOptionsEncoding.Unescape(splitValue.Substring(header.Value.Length));
                         break;
                     }
                 }
