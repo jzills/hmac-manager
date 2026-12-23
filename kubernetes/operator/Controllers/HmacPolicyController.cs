@@ -93,7 +93,8 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         foreach (var policy in policies)
         {
             var privateKey = await ResolvePrivateKeyAsync(policy, @namespace, cancellationToken);
-            var (isValid, message) = PolicyValidation.Validate(policy.Metadata.Name, policy.Spec.PublicKey, privateKey);
+            var (isValid, message) = PolicyValidation.Validate(
+                policy.Metadata.Name, policy.Spec.PublicKey, privateKey, PolicyMapper.ToResolvedSchemes(policy));
 
             if (isValid)
             {

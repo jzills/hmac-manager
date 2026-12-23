@@ -16,9 +16,12 @@ public static class PolicyMapper
             ContentHashAlgorithm: cr.Spec.Algorithms.ContentHash.ToString(),
             SigningHashAlgorithm: cr.Spec.Algorithms.SigningHash.ToString(),
             NonceMaxAgeInSeconds: cr.Spec.Nonce.MaxAgeInSeconds,
-            Schemes: cr.Spec.Schemes
-                .Select(scheme => new ResolvedScheme(
-                    scheme.Name,
-                    scheme.Headers.Select(header => new ResolvedHeader(header.Name, header.ClaimType)).ToList()))
-                .ToList());
+            Schemes: ToResolvedSchemes(cr));
+
+    public static IReadOnlyList<ResolvedScheme> ToResolvedSchemes(V1HmacPolicy cr) =>
+        cr.Spec.Schemes
+            .Select(scheme => new ResolvedScheme(
+                scheme.Name,
+                scheme.Headers.Select(header => new ResolvedHeader(header.Name, header.ClaimType)).ToList()))
+            .ToList();
 }

@@ -7,13 +7,19 @@ namespace HmacManager.Operator.Rendering;
 /// it through the public <see cref="HmacPolicyCollection.Add"/> path (the same validators the
 /// pods enforce). This keeps "what is a valid policy" defined in exactly one place.
 /// </summary>
+/// <remarks>
+/// Schemes matter beyond their own policy: a verifier refuses its whole configuration over a
+/// duplicate scheme name, so a policy with one must never be published. It drops a scheme with no
+/// headers silently, which would leave the policy looking usable when that scheme is not.
+/// </remarks>
 public static class PolicyValidation
 {
     /// <returns>
     /// <c>IsValid</c> and, when invalid, a human-readable <c>Message</c> suitable for the
     /// resource's <c>.status</c>.
     /// </returns>
-    public static (bool IsValid, string? Message) Validate(string name, string publicKey, string? privateKey)
+    public static (bool IsValid, string? Message) Validate(
+        string name, string publicKey, string? privateKey, IReadOnlyList<ResolvedScheme> schemes)
     {
         if (string.IsNullOrWhiteSpace(privateKey))
         {
@@ -27,6 +33,8 @@ public static class PolicyValidation
 
         try
         {
+            AddSchemes(name, schemes);
+
             new HmacPolicyCollection().Add(new HmacPolicy(name)
             {
                 Keys = new KeyCredentials { PublicKey = parsedPublicKey, PrivateKey = privateKey },
@@ -37,6 +45,27 @@ public static class PolicyValidation
         catch (Exception exception)
         {
             return (false, exception.Message);
+        }
+    }
+
+    private static void AddSchemes(string name, IReadOnlyList<ResolvedScheme> schemes)
+    {
+        var builder = new HmacPolicyBuilder(name);
+        foreach (var scheme in schemes)
+        {
+            if (scheme.Headers.Count == 0)
+            {
+                // The library's own message names neither the scheme nor the policy.
+                throw new ArgumentException($"Scheme \"{scheme.Name}\" has no headers.");
+            }
+
+            builder.AddScheme(scheme.Name, configure =>
+            {
+                foreach (var header in scheme.Headers)
+                {
+                    configure.AddHeader(header.Name, header.ClaimType ?? header.Name);
+                }
+            });
         }
     }
 }

@@ -54,8 +54,8 @@ kubectl apply -f my-policy.yaml
 | `algorithms.contentHash` | no | `SHA1`, `SHA256`, `SHA512` |
 | `algorithms.signingHash` | no | `HMACSHA1`, `HMACSHA256`, `HMACSHA512` |
 | `nonce.maxAgeInSeconds` | no | Integer, minimum 1 |
-| `schemes[].name` | with a scheme | Scheme name |
-| `schemes[].headers[].name` | with a header | Header name |
+| `schemes[].name` | with a scheme | Scheme name, unique within the policy |
+| `schemes[].headers[].name` | with a scheme | Header name; a scheme needs at least one |
 | `schemes[].headers[].claimType` | no | Defaults to the header name |
 
 The resource is namespaced, with the short name `hmacpol`.
