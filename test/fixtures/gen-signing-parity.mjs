@@ -11,6 +11,9 @@
 // site/content/docs/concepts/signing-content.md:
 //
 //   METHOD:pathAndQuery:authority:dateRequestedMs:publicKey[:contentHash][:headerValues...]:nonce
+//
+// A case with "signingFormat: 2" is in the second format instead, one field per line, and its
+// signature is the value sent on the wire, which starts with "2.".
 import crypto from "node:crypto";
 import { writeFileSync } from "node:fs";
 
@@ -208,13 +211,124 @@ const cases = [
         body: null,
         bodyBase64: "77u/eyJxdWFudGl0eSI6NX0=",
         headerValues: []
-    }
+    },
+    ...[
+        {
+            name: "format-2-get-no-body-no-scheme",
+            description: "Format 2 with neither a scheme nor a body, whose lines stay and are empty",
+            method: "GET",
+            url: "https://api.example.com/orders?page=2",
+            dateRequestedMs: 1723651200000,
+            nonce: "6f9619ff-8b86-d011-b42d-00c04fc964ff"
+        },
+        {
+            name: "format-2-scheme-headers-with-colons",
+            description:
+                "Format 2 with a scheme whose values contain colons, and header names configured in " +
+                "mixed case, which are signed in lowercase",
+            method: "GET",
+            url: "https://api.example.com/api/orders",
+            dateRequestedMs: 1700000012000,
+            nonce: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+            scheme: "UserScheme",
+            headerValues: [
+                { name: "X-Account", value: "acme:admin" },
+                { name: "x-ROLE", value: "user" }
+            ]
+        },
+        {
+            name: "format-2-post-with-scheme-and-body",
+            description: "Format 2 with every field present, on a non-default port",
+            method: "POST",
+            url: "https://api.example.com:8443/api/orders",
+            dateRequestedMs: 1700000013000,
+            nonce: "1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e",
+            body: "{\"sku\":\"ABC-1\",\"quantity\":2}",
+            scheme: "UserScheme",
+            headerValues: [{ name: "X-Account", value: "acme" }]
+        },
+        {
+            name: "format-2-non-ascii",
+            description:
+                "Format 2 with names and a header value above ASCII, hashed as UTF-8, and an " +
+                "internationalized host",
+            method: "GET",
+            url: "https://café.example.com/api/orders",
+            dateRequestedMs: 1700000014000,
+            nonce: "2c3d4e5f-6a7b-4c8d-ae9f-1a2b3c4d5e6f",
+            policy: "Café",
+            scheme: "支付",
+            headerValues: [{ name: "X-Customer-Name", value: "Zoë" }]
+        },
+        {
+            name: "format-2-binary-body-sha512",
+            description: "Format 2 with a binary body, SHA-512 and a public key configured in uppercase",
+            method: "PUT",
+            url: "https://api.example.com/api/files/7",
+            dateRequestedMs: 1700000015000,
+            nonce: "3d4e5f6a-7b8c-4d9e-bfa0-2b3c4d5e6f7a",
+            publicKey: "EB8E9DAE-08BD-4883-80FE-1D9A103B30B5",
+            contentHashAlgorithm: "SHA512",
+            signatureHashAlgorithm: "SHA512",
+            bodyBase64: "iVBORw0KGgr//gCA"
+        }
+    ].map(testCase => ({
+        signingFormat: 2,
+        policy: "PaymentsApi",
+        scheme: null,
+        publicKey: "eb8e9dae-08bd-4883-80fe-1d9a103b30b5",
+        privateKey: "zvg29s2cQ4idOqbUJWETOw==",
+        contentHashAlgorithm: "SHA256",
+        signatureHashAlgorithm: "SHA256",
+        body: null,
+        headerValues: [],
+        ...testCase
+    }))
 ];
 
 const digestName = { SHA1: "sha1", SHA256: "sha256", SHA512: "sha512" };
 
 const build = testCase => {
     const url = new URL(testCase.url);
+    const body = testCase.bodyBase64 !== undefined
+        ? Buffer.from(testCase.bodyBase64, "base64")
+        : testCase.body === null ? null : Buffer.from(testCase.body, "utf8");
+    const contentHash = body === null ? null : crypto
+        .createHash(digestName[testCase.contentHashAlgorithm])
+        .update(body)
+        .digest("base64");
+
+    const signingContent = testCase.signingFormat === 2
+        ? buildFormat2(testCase, url, contentHash)
+        : buildFormat1(testCase, url, contentHash);
+    const signature = crypto
+        .createHmac(digestName[testCase.signatureHashAlgorithm],
+            Buffer.from(testCase.privateKey, "base64"))
+        .update(Buffer.from(signingContent, "utf8"))
+        .digest("base64");
+
+    return {
+        ...testCase,
+        signingContent,
+        signature: testCase.signingFormat === 2 ? `2.${signature}` : signature
+    };
+};
+
+const buildFormat2 = (testCase, url, contentHash) => [
+    "hmac-manager-2",
+    testCase.method,
+    `${url.pathname}${url.search}`,
+    url.host,
+    testCase.dateRequestedMs,
+    testCase.nonce,
+    testCase.publicKey.toLowerCase(),
+    testCase.policy,
+    testCase.scheme ?? "",
+    contentHash ?? "",
+    ...testCase.headerValues.map(({ name, value }) => `${name.toLowerCase()}:${value}`)
+].join("\n");
+
+const buildFormat1 = (testCase, url, contentHash) => {
     const segments = [
         testCase.method,
         `${url.pathname}${url.search}`,
@@ -225,14 +339,8 @@ const build = testCase => {
         testCase.publicKey.toLowerCase()
     ];
 
-    const body = testCase.bodyBase64 !== undefined
-        ? Buffer.from(testCase.bodyBase64, "base64")
-        : testCase.body === null ? null : Buffer.from(testCase.body, "utf8");
-    if (body !== null) {
-        segments.push(crypto
-            .createHash(digestName[testCase.contentHashAlgorithm])
-            .update(body)
-            .digest("base64"));
+    if (contentHash !== null) {
+        segments.push(contentHash);
     }
 
     for (const headerValue of testCase.headerValues) {
@@ -241,14 +349,7 @@ const build = testCase => {
 
     segments.push(testCase.nonce);
 
-    const signingContent = segments.join(":");
-    const signature = crypto
-        .createHmac(digestName[testCase.signatureHashAlgorithm],
-            Buffer.from(testCase.privateKey, "base64"))
-        .update(Buffer.from(signingContent, "utf8"))
-        .digest("base64");
-
-    return { ...testCase, signingContent, signature };
+    return segments.join(":");
 };
 
 const fixture = {

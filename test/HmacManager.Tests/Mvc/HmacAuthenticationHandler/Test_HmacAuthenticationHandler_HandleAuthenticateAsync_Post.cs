@@ -64,7 +64,6 @@ public class Test_HmacAuthenticationHandler_HandleAuthenticateAsync_Post : TestS
         body.Position = 0;
         FilterContext.HttpContext.Request.ConfigureFor(uri, HttpMethod.Post, body);
         FilterContext.HttpContext.Request.AddHmacHeaders(signingResult);
-        FilterContext.HttpContext.Request.Headers.Append("Scheme_Header_1", "Scheme_Header_Value_1");
 
         string? policy = null;
         string? scheme = null;

@@ -56,7 +56,7 @@ HmacManager is an ASP.NET Core HMAC authentication library. It supports both ser
 
 `IHmacManager` (`src/HmacManager/Components/HmacManager.cs`) is the central type. `SignAsync(HttpRequestMessage)` creates an `Hmac`, computes a signature, and attaches headers. `VerifyAsync(HttpRequestMessage)` parses incoming headers, recomputes the signature, and compares.
 
-Signature computation lives in `HmacSignatureProvider` → `HmacFactory` → hash generators in `src/HmacManager/Components/Hashing/Generators/`. The signing content string (method + URI + date + public key + content hash + scheme header values + nonce) is built by implementations of `ISigningContentBuilder`.
+Signature computation lives in `HmacSignatureProvider` → `HmacFactory` → hash generators in `src/HmacManager/Components/Hashing/Generators/`. The signing content string is built by implementations of `ISigningContentBuilder`, in one of two formats (`SigningFormats.cs`). Format 2 (`SigningContentBuilderVersion2`, one labeled field per line) is what v3.0.0 signs, and its signature is sent as `2.<base64>`; the prefix is part of `Hmac.Signature` and is derived from the content, so header builders and parsers never handle it. Format 1 (`SigningContentBuilder`, colon-joined, ambiguous) is still accepted unless the policy's `MinimumSigningFormat` is 2, and goes in 4.0. A policy with its own builder (`SigningContentBuilder.IsCustom`) has no format.
 
 ### Policies and schemes
 

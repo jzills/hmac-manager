@@ -42,4 +42,10 @@ public record HmacPartial
     /// </summary>
     /// <value>An array of header values, empty if there is no scheme defined.</value>
     public IReadOnlyCollection<HeaderValue> HeaderValues { get; init; } = [];
+
+    /// <summary>
+    /// The layout of the signing content: 2, or 1 for the one that versions before v3.0.0 use.
+    /// It has no effect when the policy builds its own signing content.
+    /// </summary>
+    public int SigningFormat { get; init; } = SigningFormats.Version2;
 }

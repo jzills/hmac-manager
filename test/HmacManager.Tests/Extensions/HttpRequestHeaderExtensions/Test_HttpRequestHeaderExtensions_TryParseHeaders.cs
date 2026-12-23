@@ -17,7 +17,7 @@ public class Test_HttpRequestHeaderExtensions_TryParseHeaders : TestBase
         var request = new HttpRequestMessage(HttpMethod.Get, "api/endpoint");
         request.Headers.Add("X-Account-Id", Guid.NewGuid().ToString());
 
-        var hasHeaderValues = request.Headers.TryParseHeaders(scheme, out var _);
+        var hasHeaderValues = request.Headers.TryParseHeaders(scheme, signingFormat: 2, out var _);
         Assert.IsFalse(hasHeaderValues);
     }
 }

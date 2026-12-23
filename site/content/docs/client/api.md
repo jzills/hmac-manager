@@ -113,6 +113,8 @@ type HmacPolicy = {
   schemes: HmacScheme[];
   maxAgeInSeconds?: number;           // default 30, verification only
   clockSkewInSeconds?: number;        // default 0, verification only
+  signingFormat?: 1 | 2;              // default 2, signing only
+  minimumSigningFormat?: 1 | 2;       // default 1, verification only
   signingContentAccessor?: SigningContentAccessor;
 };
 ```
@@ -131,6 +133,10 @@ ends do not have to agree, but the shorter of them decides.
 Set `clockSkewInSeconds` to accept requests dated up to that many seconds ahead of the verifier's clock.
 It matches `ClockSkewInSeconds` on the .NET side, and a negative value throws a `RangeError`.
 See [when a client's clock runs fast](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast).
+
+Set `signingFormat` to `1` for a verifier older than v3.0.0, and `minimumSigningFormat` to `2` once every signer uses format 2.
+Any other value throws a `RangeError`.
+See [moving to format 2](../../concepts/signing-content/#moving-to-format-2).
 
 `signingContentAccessor` replaces the default signing string, and matches
 [`UseSigningContentBuilder`](../../dotnet/custom-signing-content/) on the .NET

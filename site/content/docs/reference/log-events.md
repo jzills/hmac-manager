@@ -19,6 +19,7 @@ event**, so it is safe to alert on one.
 | 1103 | `Warning` | Nonce replayed |
 | 1104 | `Warning` | Signature mismatch |
 | 1105 | `Trace` | Signature mismatch detail |
+| 1106 | `Warning` | Signing format older than the policy accepts |
 | 1200 | `Debug` | Policy not found |
 | 1201 | `Warning` | Nonce cache not registered |
 | 1202 | `Debug` | Scheme not declared by the policy |

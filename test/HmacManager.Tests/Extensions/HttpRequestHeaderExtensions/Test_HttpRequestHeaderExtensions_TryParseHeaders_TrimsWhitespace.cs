@@ -16,7 +16,7 @@ public class Test_HttpRequestHeaderExtensions_TryParseHeaders_TrimsWhitespace : 
         var request = new HttpRequestMessage(HttpMethod.Get, "api/endpoint");
         request.Headers.TryAddWithoutValidation("X-Account-Id", "  padded  ");
 
-        var hasHeaderValues = request.Headers.TryParseHeaders(scheme, out var headerValues);
+        var hasHeaderValues = request.Headers.TryParseHeaders(scheme, signingFormat: 2, out var headerValues);
 
         Assert.IsTrue(hasHeaderValues);
         Assert.That(headerValues.Single().Value, Is.EqualTo("padded"));

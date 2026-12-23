@@ -17,7 +17,7 @@ Prometheus exporter renders them.
 
 | Instrument | Prometheus | Type | Tags |
 | --- | --- | --- | --- |
-| `hmac_manager.verifications` | `hmac_manager_verifications_total` | Counter | `hmac_manager.outcome`, `hmac_manager.policy`, `hmac_manager.scheme` |
+| `hmac_manager.verifications` | `hmac_manager_verifications_total` | Counter | `hmac_manager.outcome`, `hmac_manager.policy`, `hmac_manager.scheme`, `hmac_manager.signing_format` |
 | `hmac_manager.verification.duration` | `hmac_manager_verification_duration_seconds` | Histogram, seconds | `hmac_manager.outcome`, `hmac_manager.policy`, `hmac_manager.scheme` |
 | `hmac_manager.signings` | `hmac_manager_signings_total` | Counter | `hmac_manager.outcome`, `hmac_manager.policy`, `hmac_manager.scheme` |
 
@@ -44,11 +44,18 @@ one outcome.
 | `keys_rejected` | yes | `HmacEvents.OnValidateKeys` refused the policy's keys (ASP.NET Core handler only). |
 | `headers_missing` | yes | A header the request's scheme signs is absent. |
 | `expired` | yes | Outside the policy's `MaxAgeInSeconds` window, or dated further ahead than its `ClockSkewInSeconds`. Usually clock skew. |
+| `signing_format_refused` | yes | Signed in a format older than the policy's `MinimumSigningFormat`. |
 | `signature_mismatch` | yes | The recomputed signature differs: a wrong key, a client bug, or a forgery. [Reading a rejection](../log-events/#reading-a-rejection) covers telling them apart. |
 | `replayed` | yes | The nonce was already claimed. |
 | `error` | yes | Verification threw, almost always because the nonce cache could not be reached. The request is refused (the cache fails closed), so a store outage shows here rather than as a gap in traffic. |
 
 Signing outcomes are `signed` and `failed`.
+
+## Signing format
+
+The `hmac_manager.signing_format` tag is on `verified` requests only.
+Its value is `1`, `2`, or `custom` for a policy that builds its own signing content.
+Once a policy has no requests with `1`, you can [refuse format 1](../../concepts/signing-content/#moving-to-format-2).
 
 ## Tags never carry what a caller chose
 

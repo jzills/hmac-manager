@@ -71,6 +71,32 @@ public class Test_HmacMetrics : TestBase
         Assert.That(duration.Value, Is.GreaterThanOrEqualTo(0));
     }
 
+    [TestCase(1, 1, Metrics.VerificationOutcome.Verified, "1")]
+    [TestCase(2, 2, Metrics.VerificationOutcome.Verified, "2")]
+    [TestCase(1, 2, Metrics.VerificationOutcome.SigningFormatRefused, null)]
+    public async Task VerifyAsync_CountsTheSigningFormat_OnlyOfAVerifiedRequest(
+        int signingFormat, int minimum, string outcome, string? tag)
+    {
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddHmacManager(options => options.AddPolicy(Policy, policy => policy
+                .UsePublicKey(Guid.NewGuid())
+                .UsePrivateKey("zvg29s2cQ4idOqbUJWETOw==")
+                .UseMemoryCache(30)
+                .UseSigningFormat(signingFormat)
+                .UseMinimumSigningFormat(minimum)))
+            .BuildServiceProvider();
+        var hmacManager = services.GetRequiredService<IHmacManagerFactory>().Create(Policy)!;
+        var request = CreateRequest();
+        await hmacManager.SignAsync(request);
+
+        await hmacManager.VerifyAsync(request);
+
+        Assert.That(Ours(Verifications).Single().Tag(Metrics.Tags.Outcome), Is.EqualTo(outcome));
+        Assert.That(Ours(Verifications).Single().Tag(Metrics.Tags.SigningFormat), Is.EqualTo(tag));
+        Assert.That(Ours(VerificationDuration).Single().Tag(Metrics.Tags.SigningFormat), Is.Null);
+    }
+
     [Test]
     public async Task VerifyAsync_Replayed_IsCountedAsAReplay()
     {

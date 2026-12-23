@@ -53,7 +53,6 @@ public class Test_HmacAuthenticationHandler_UndeclaredScheme : TestServiceCollec
         var signingResult = await hmacManager!.SignAsync(request);
         FilterContext.HttpContext.Request.ConfigureFor(uri, HttpMethod.Get);
         FilterContext.HttpContext.Request.AddHmacHeaders(signingResult);
-        FilterContext.HttpContext.Request.Headers.Append("Scheme_Header_1", "Scheme_Header_Value_1");
 
         // Then name a scheme the policy does not declare.
         FilterContext.HttpContext.Request.Headers[HmacAuthenticationDefaults.Headers.Scheme] =

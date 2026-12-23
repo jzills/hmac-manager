@@ -28,6 +28,16 @@ public class SigningContentContext
     public Guid? Nonce { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the policy the request is signed under.
+    /// </summary>
+    public string? Policy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the scheme the request is signed under, or <c>null</c> if there is none.
+    /// </summary>
+    public string? Scheme { get; set; }
+
+    /// <summary>
     /// Gets or sets the collection of header values to be included in the signing content.
     /// </summary>
     public IReadOnlyCollection<HeaderValue> HeaderValues { get; set; } = [];

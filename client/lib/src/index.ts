@@ -15,6 +15,7 @@ import type HmacResult from "./components/hmac-result";
 import type HmacVerificationResult from "./components/hmac-verification-result";
 import type HmacVerificationFailureReason from "./components/hmac-verification-failure-reason";
 import type HmacVerificationOptions from "./components/hmac-verification-options";
+import type { SigningFormat } from "./utilities/signing-format";
 import type { FromNodeRequestOptions, NodeRequestLike } from "./node/from-node-request";
 
 export {
@@ -36,6 +37,7 @@ export type {
     HmacVerificationResult,
     HmacVerificationFailureReason,
     HmacVerificationOptions,
+    SigningFormat,
     FromNodeRequestOptions,
     NodeRequestLike
 }
