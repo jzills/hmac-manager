@@ -20,3 +20,29 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "No enforcement configured"
+
+  - it: forwards the scheme name and every header the schemes sign, once, in both snippets
+    set:
+      policies:
+        - name: first
+          publicKey: "00000000-0000-0000-0000-000000000001"
+          privateKeySecret: { name: s, key: k }
+          schemes:
+            - name: User
+              headers: [{ name: X-UserId }, { name: X-Email }]
+        - name: second
+          publicKey: "00000000-0000-0000-0000-000000000002"
+          privateKeySecret: { name: s, key: k }
+          schemes:
+            - name: User
+              headers: [{ name: x-userid }]
+    asserts:
+      - matchRegexRaw:
+          pattern: "InCheck': \\[\\n +'authorization',\\n +'hmac-policy',\\n +'hmac-scheme',\\n +'hmac-nonce',\\n +'hmac-daterequested',\\n +'x-userid',\\n +'x-email',\\n +\\],"
+      - matchRegexRaw:
+          pattern: "InCheck:\\n +- authorization\\n +- hmac-policy\\n +- hmac-scheme\\n +- hmac-nonce\\n +- hmac-daterequested\\n +- x-userid\\n +- x-email\\n +withRequestBody"
+
+  - it: forwards the scheme name even when no policy has a scheme
+    asserts:
+      - matchRegexRaw:
+          pattern: "- hmac-scheme\\n +- hmac-nonce\\n +- hmac-daterequested\\n +withRequestBody"
