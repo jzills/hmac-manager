@@ -11,8 +11,8 @@
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Authorization&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;Hmac &amp;lt;signature&amp;gt;&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;base64 string&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;Hmac 2.&amp;lt;signature&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;base64 string, without the &lt;code&gt;2.&lt;/code&gt; in &lt;a href="../../concepts/signing-content/#the-earlier-format"&gt;format 1&lt;/a&gt;&lt;/td&gt;
 &lt;td&gt;always&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
@@ -116,7 +116,7 @@ were unsigned. See &lt;a href="../../kubernetes/enforcement/"&gt;enforcement&lt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-http" data-lang="http"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nf"&gt;POST&lt;/span&gt; &lt;span class="nn"&gt;/orders&lt;/span&gt; &lt;span class="kr"&gt;HTTP&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="m"&gt;1.1&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Host&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;api.example.com&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Content-Type&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;application/json&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac 2.k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Policy&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;PaymentsApi&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Scheme&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;UserScheme&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Nonce&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;6f9619ff-8b86-d011-b42d-00c04fc964ff&lt;/span&gt;
@@ -904,7 +904,7 @@ data-copied-label="Copied!"
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-http" data-lang="http"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nf"&gt;GET&lt;/span&gt; &lt;span class="nn"&gt;/orders&lt;/span&gt; &lt;span class="kr"&gt;HTTP&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="m"&gt;1.1&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Host&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;api.example.com&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac &amp;lt;signature&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac 2.&amp;lt;signature&amp;gt;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Policy&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;MyPolicy&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Nonce&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;6f9619ff-8b86-d011-b42d-00c04fc964ff&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-DateRequested&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;1723651200000&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
@@ -1112,6 +1112,11 @@ event&lt;/strong&gt;, so it is safe to alert on one.&lt;/p&gt;
 &lt;td&gt;Signature mismatch detail&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;1106&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;Warning&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Signing format older than the policy accepts&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;1200&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;Debug&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;Policy not found&lt;/td&gt;
@@ -1305,7 +1310,7 @@ Prometheus exporter renders them.&lt;/p&gt;
 &lt;td&gt;&lt;code&gt;hmac_manager.verifications&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;hmac_manager_verifications_total&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;Counter&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;hmac_manager.outcome&lt;/code&gt;, &lt;code&gt;hmac_manager.policy&lt;/code&gt;, &lt;code&gt;hmac_manager.scheme&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;hmac_manager.outcome&lt;/code&gt;, &lt;code&gt;hmac_manager.policy&lt;/code&gt;, &lt;code&gt;hmac_manager.scheme&lt;/code&gt;, &lt;code&gt;hmac_manager.signing_format&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;hmac_manager.verification.duration&lt;/code&gt;&lt;/td&gt;
@@ -1381,6 +1386,11 @@ one outcome.&lt;/p&gt;
 &lt;td&gt;Outside the policy&amp;rsquo;s &lt;code&gt;MaxAgeInSeconds&lt;/code&gt; window, or dated further ahead than its &lt;code&gt;ClockSkewInSeconds&lt;/code&gt;. Usually clock skew.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;signing_format_refused&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;yes&lt;/td&gt;
+&lt;td&gt;Signed in a format older than the policy&amp;rsquo;s &lt;code&gt;MinimumSigningFormat&lt;/code&gt;.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;signature_mismatch&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;yes&lt;/td&gt;
 &lt;td&gt;The recomputed signature differs: a wrong key, a client bug, or a forgery. &lt;a href="../log-events/#reading-a-rejection"&gt;Reading a rejection&lt;/a&gt; covers telling them apart.&lt;/td&gt;
@@ -1398,6 +1408,10 @@ one outcome.&lt;/p&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;p&gt;Signing outcomes are &lt;code&gt;signed&lt;/code&gt; and &lt;code&gt;failed&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Signing format&lt;span class="hx:absolute hx:-mt-20" id="signing-format"&gt;&lt;/span&gt;
+&lt;a href="#signing-format" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The &lt;code&gt;hmac_manager.signing_format&lt;/code&gt; tag is on &lt;code&gt;verified&lt;/code&gt; requests only.
+Its value is &lt;code&gt;1&lt;/code&gt;, &lt;code&gt;2&lt;/code&gt;, or &lt;code&gt;custom&lt;/code&gt; for a policy that builds its own signing content.
+Once a policy has no requests with &lt;code&gt;1&lt;/code&gt;, you can &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;refuse format 1&lt;/a&gt;.&lt;/p&gt;
 &lt;h2&gt;Tags never carry what a caller chose&lt;span class="hx:absolute hx:-mt-20" id="tags-never-carry-what-a-caller-chose"&gt;&lt;/span&gt;
 &lt;a href="#tags-never-carry-what-a-caller-chose" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;hmac_manager.policy&lt;/code&gt; and &lt;code&gt;hmac_manager.scheme&lt;/code&gt; are set only once the name has
 resolved to a policy or scheme this process has configured, so the number of
@@ -2404,7 +2418,94 @@ sides build that string independently and compare the results, so &lt;strong&gt;
 segment has to match exactly&lt;/strong&gt;. Almost every signature mismatch is really a
 signing-content mismatch.&lt;/p&gt;
 &lt;h2&gt;The format&lt;span class="hx:absolute hx:-mt-20" id="the-format"&gt;&lt;/span&gt;
-&lt;a href="#the-format" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Segments are joined with &lt;code&gt;:&lt;/code&gt; in this order:&lt;/p&gt;
+&lt;a href="#the-format" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The content has one field per line, always in this order, joined with a single line feed and with none at the end.
+A field that does not apply is an empty line.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Line&lt;/th&gt;
+&lt;th&gt;Value&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Marker&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;hmac-manager-2&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Method&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;GET&lt;/code&gt;, &lt;code&gt;POST&lt;/code&gt;, …&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Path and query&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/orders?page=2&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Authority&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;api.example.com&lt;/code&gt;, with the port if it is not the default&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Date requested&lt;/td&gt;
+&lt;td&gt;Unix time in &lt;strong&gt;milliseconds&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Nonce&lt;/td&gt;
+&lt;td&gt;a GUID generated per request, canonical &lt;strong&gt;lowercase&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Public key&lt;/td&gt;
+&lt;td&gt;the policy&amp;rsquo;s public key GUID, canonical &lt;strong&gt;lowercase&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Policy&lt;/td&gt;
+&lt;td&gt;the name of the policy&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Scheme&lt;/td&gt;
+&lt;td&gt;the name of the scheme, empty without one&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Content hash&lt;/td&gt;
+&lt;td&gt;hash of the request body&amp;rsquo;s bytes in base64, empty when the body is&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;One line per scheme header&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;{name}:{value}&lt;/code&gt;, the name in &lt;strong&gt;lowercase&lt;/strong&gt; and the value &lt;strong&gt;trimmed&lt;/strong&gt;, in the order the scheme declares&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;A &lt;code&gt;GET&lt;/code&gt; signed with a scheme that covers &lt;code&gt;X-Account&lt;/code&gt; and &lt;code&gt;X-Role&lt;/code&gt;, for example:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;pre&gt;&lt;code&gt;hmac-manager-2
+GET
+/orders?page=2
+api.example.com
+1723651200000
+6f9619ff-8b86-d011-b42d-00c04fc964ff
+00000000-0000-0000-0000-000000000001
+PaymentsApi
+UserScheme
+x-account:acme:admin
+x-role:user&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copy code"
+aria-label="Copy code"
+data-copied-label="Copied!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;That string is hashed with the signing algorithm and the private key, and the result goes into &lt;code&gt;Authorization: Hmac 2.&amp;lt;signature&amp;gt;&lt;/code&gt;.
+The &lt;code&gt;2.&lt;/code&gt; tells the verifier which format was signed.&lt;/p&gt;
+&lt;p&gt;No field can contain a line break, and signing one that does fails.
+Two different requests therefore never share the same content.&lt;/p&gt;
+&lt;p&gt;A header sent more than once is signed as all of its values joined with &lt;code&gt;, &lt;/code&gt;, which is how &lt;code&gt;HttpClient&lt;/code&gt; and &lt;code&gt;fetch&lt;/code&gt; send them.&lt;/p&gt;
+&lt;h2&gt;The earlier format&lt;span class="hx:absolute hx:-mt-20" id="the-earlier-format"&gt;&lt;/span&gt;
+&lt;a href="#the-earlier-format" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Versions before v3.0.0 of the .NET library and the TypeScript client sign format 1, and send the signature without a prefix.
+It joins its segments with &lt;code&gt;:&lt;/code&gt; in this order:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;pre&gt;&lt;code&gt;{method}:{path and query}:{authority}:{dateRequested}:{publicKey}[:{contentHash}][:{schemeHeaderValues…}]:{nonce}&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
@@ -2418,74 +2519,50 @@ data-copied-label="Copied!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
+&lt;p&gt;Nothing in it shows where one header value ends and the next begins.
+When a scheme covers two or more headers and a value can contain a colon, text can move from one header to another without changing the signature.
+It also leaves out the names of the policy, the scheme and the headers, and in .NET any value of a repeated header after the first.&lt;/p&gt;
+&lt;h3&gt;Moving to format 2&lt;span class="hx:absolute hx:-mt-20" id="moving-to-format-2"&gt;&lt;/span&gt;
+&lt;a href="#moving-to-format-2" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;div class="hm-note hm-note--warn"&gt;
+&lt;p&gt;Upgrade verifiers before signers.
+A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Upgrade every verifier to v3.0.0.&lt;/strong&gt; It accepts both formats.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Upgrade the signers.&lt;/strong&gt; A signer that calls a verifier you cannot upgrade yet can keep format 1 for that policy.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Refuse format 1 on each policy&lt;/strong&gt; once nothing signs it. Until then, the weakness above remains for that policy.&lt;/li&gt;
+&lt;/ol&gt;
 &lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
-&lt;th&gt;Segment&lt;/th&gt;
-&lt;th&gt;Value&lt;/th&gt;
-&lt;th&gt;Present&lt;/th&gt;
+&lt;th&gt;&lt;/th&gt;
+&lt;th&gt;Keep signing format 1&lt;/th&gt;
+&lt;th&gt;Refuse format 1&lt;/th&gt;
 &lt;/tr&gt;
 &lt;/thead&gt;
 &lt;tbody&gt;
 &lt;tr&gt;
-&lt;td&gt;&lt;code&gt;method&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;GET&lt;/code&gt;, &lt;code&gt;POST&lt;/code&gt;, …&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
+&lt;td&gt;.NET builder&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;policy.UseSigningFormat(1)&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;policy.UseMinimumSigningFormat(2)&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
-&lt;td&gt;&lt;code&gt;path and query&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;/orders?page=2&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
+&lt;td&gt;.NET configuration&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;&amp;quot;SigningFormat&amp;quot;: 1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;&amp;quot;MinimumSigningFormat&amp;quot;: 2&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
-&lt;td&gt;&lt;code&gt;authority&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;api.example.com&lt;/code&gt;, with port if non-default&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
-&lt;td&gt;&lt;code&gt;dateRequested&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;Unix time in &lt;strong&gt;milliseconds&lt;/strong&gt;&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
-&lt;td&gt;&lt;code&gt;publicKey&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;the policy&amp;rsquo;s public key GUID, canonical &lt;strong&gt;lowercase&lt;/strong&gt;&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
-&lt;td&gt;&lt;code&gt;contentHash&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;hash of the request body&amp;rsquo;s bytes&lt;/td&gt;
-&lt;td&gt;only when the body is &lt;strong&gt;non-empty&lt;/strong&gt;&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
-&lt;td&gt;scheme header values&lt;/td&gt;
-&lt;td&gt;the values, &lt;strong&gt;trimmed&lt;/strong&gt;, in the order the scheme declares&lt;/td&gt;
-&lt;td&gt;only with a scheme&lt;/td&gt;
-&lt;/tr&gt;
-&lt;tr&gt;
-&lt;td&gt;&lt;code&gt;nonce&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;a GUID generated per request, canonical &lt;strong&gt;lowercase&lt;/strong&gt;&lt;/td&gt;
-&lt;td&gt;always&lt;/td&gt;
+&lt;td&gt;TypeScript policy&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;signingFormat: 1&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;minimumSigningFormat: 2&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;A concrete example — a &lt;code&gt;GET&lt;/code&gt; with no body and no scheme:&lt;/p&gt;
-&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
-&lt;div&gt;&lt;pre&gt;&lt;code&gt;GET:/orders:api.example.com:1723651200000:00000000-0000-0000-0000-000000000001:6f9619ff-8b86-d011-b42d-00c04fc964ff&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
-&lt;button
-class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
-title="Copy code"
-aria-label="Copy code"
-data-copied-label="Copied!"
-&gt;
-&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
-&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
-&lt;/button&gt;
-&lt;/div&gt;
-&lt;/div&gt;
-&lt;p&gt;That string is hashed with the signing algorithm and the private key, and the
-result goes into &lt;code&gt;Authorization: Hmac &amp;lt;signature&amp;gt;&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The .NET and TypeScript implementations build the same string. The authority
+&lt;p&gt;To see whether anything still signs format 1, look at the &lt;code&gt;hmac_manager.signing_format&lt;/code&gt; tag on the &lt;a href="../../reference/metrics/"&gt;verifications metric&lt;/a&gt;.
+In TypeScript, read &lt;code&gt;result.hmac.signingFormat&lt;/code&gt; after a successful &lt;code&gt;verify&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Neither setting affects a policy with &lt;a href="../../dotnet/custom-signing-content/"&gt;its own signing content&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;What each side normalizes&lt;span class="hx:absolute hx:-mt-20" id="what-each-side-normalizes"&gt;&lt;/span&gt;
+&lt;a href="#what-each-side-normalizes" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The .NET and TypeScript implementations build the same string, and the rules below apply to both formats. The authority
 segment is built from &lt;code&gt;Uri.IdnHost&lt;/code&gt; in .NET and &lt;code&gt;URL.host&lt;/code&gt; in the browser,
 both of which include a non-default port and omit a default one, which is
 what makes a request signed in a browser verify in .NET.&lt;/p&gt;
@@ -2524,18 +2601,15 @@ would otherwise be accepted by one implementation and rejected by the other.&lt;
 and HTTP itself treats optional whitespace around a field value as
 insignificant, so a value signed untrimmed would not match what the parser on
 the receiving end delivers.&lt;/p&gt;
-&lt;p&gt;&lt;strong&gt;An empty body contributes no segment.&lt;/strong&gt; A &lt;code&gt;POST&lt;/code&gt; whose body is present but
-zero-length is treated exactly like one with no body at all — there is no
-content-hash segment on either side. Hashing the empty string instead would
-produce a segment no verifier reproduces. That holds when the length is not
+&lt;p&gt;&lt;strong&gt;An empty body has no content hash.&lt;/strong&gt; A &lt;code&gt;POST&lt;/code&gt; whose body is present but
+zero-length is treated exactly like one with no body at all. Hashing the empty string instead would
+produce a value no verifier reproduces. That holds when the length is not
 known up front, too: the .NET signer and verifier and the ext-authz service
 all read a streamed body (a chunked upload, for instance) before deciding, so an
 empty one is measured
 as empty rather than assumed to be content, and a non-empty one is hashed in
 full and still reaches the endpoint.&lt;/p&gt;
-&lt;p&gt;The string is hashed as &lt;strong&gt;UTF-8&lt;/strong&gt;. Every segment above is ASCII, where the
-encoding makes no difference — except the values a scheme contributes, which are
-whatever the caller put in those headers.&lt;/p&gt;
+&lt;p&gt;The string is hashed as &lt;strong&gt;UTF-8&lt;/strong&gt;, which matters for policy and scheme names and for header values, the only parts that are not always ASCII.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;The body is hashed as the bytes that are sent.&lt;/strong&gt;
 It is never decoded, so a binary body, a byte order mark and a body in another charset are all covered exactly.
 Versions of the .NET library before v3.0.0 decoded the body to text and hashed that as UTF-8.
@@ -2625,7 +2699,7 @@ avoid that shape if you sign from the browser.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;To see the two strings side by side, turn &lt;code&gt;Trace&lt;/code&gt; on for the &lt;code&gt;HmacManager&lt;/code&gt;
 category on both ends and compare event 1002 (signer) with event 1105
-(verifier). The first differing segment is the cause — see
+(verifier). The first difference is the cause — see
 &lt;a href="../../dotnet/logging/#diagnosing-a-signature-mismatch"&gt;diagnosing a mismatch&lt;/a&gt;.&lt;/p&gt;
 &lt;h2&gt;Replacing it&lt;span class="hx:absolute hx:-mt-20" id="replacing-it"&gt;&lt;/span&gt;
 &lt;a href="#replacing-it" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;A policy can build its own signing content instead. That is a deliberate
@@ -2935,6 +3009,10 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;headers-malformed&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;A header was sent but is unusable: a non-&lt;code&gt;Hmac&lt;/code&gt; &lt;code&gt;Authorization&lt;/code&gt;, a nonce that is not a UUID, a date that is not an integer.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;signing-format-refused&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The request is signed in a &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;format&lt;/a&gt; older than the policy&amp;rsquo;s &lt;code&gt;minimumSigningFormat&lt;/code&gt;.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;policy-not-found&lt;/code&gt;&lt;/td&gt;
@@ -3386,6 +3464,14 @@ data-copied-label="Copied!"
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ClockSkewInSeconds&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds; defaults to &lt;code&gt;0&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;SigningFormat&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;Signing format&lt;/a&gt; to sign with, &lt;code&gt;1&lt;/code&gt; or &lt;code&gt;2&lt;/code&gt;; defaults to &lt;code&gt;2&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MinimumSigningFormat&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Oldest signing format to accept, &lt;code&gt;1&lt;/code&gt; or &lt;code&gt;2&lt;/code&gt;; defaults to &lt;code&gt;1&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Schemes[].Name&lt;/code&gt;&lt;/td&gt;
@@ -4214,6 +4300,8 @@ its own requests detects no replays.&lt;/p&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;schemes&lt;/span&gt;: &lt;span class="kt"&gt;HmacScheme&lt;/span&gt;&lt;span class="p"&gt;[];&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;maxAgeInSeconds?&lt;/span&gt;: &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 30, verification only
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;clockSkewInSeconds?&lt;/span&gt;: &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 0, verification only
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingFormat?&lt;/span&gt;: &lt;span class="kt"&gt;1&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 2, signing only
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;minimumSigningFormat?&lt;/span&gt;: &lt;span class="kt"&gt;1&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 1, verification only
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingContentAccessor?&lt;/span&gt;: &lt;span class="kt"&gt;SigningContentAccessor&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;};&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
@@ -4239,6 +4327,9 @@ ends do not have to agree, but the shorter of them decides.&lt;/p&gt;
 &lt;p&gt;Set &lt;code&gt;clockSkewInSeconds&lt;/code&gt; to accept requests dated up to that many seconds ahead of the verifier&amp;rsquo;s clock.
 It matches &lt;code&gt;ClockSkewInSeconds&lt;/code&gt; on the .NET side, and a negative value throws a &lt;code&gt;RangeError&lt;/code&gt;.
 See &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;when a client&amp;rsquo;s clock runs fast&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Set &lt;code&gt;signingFormat&lt;/code&gt; to &lt;code&gt;1&lt;/code&gt; for a verifier older than v3.0.0, and &lt;code&gt;minimumSigningFormat&lt;/code&gt; to &lt;code&gt;2&lt;/code&gt; once every signer uses format 2.
+Any other value throws a &lt;code&gt;RangeError&lt;/code&gt;.
+See &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;moving to format 2&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;signingContentAccessor&lt;/code&gt; replaces the default signing string, and matches
 &lt;a href="../../dotnet/custom-signing-content/"&gt;&lt;code&gt;UseSigningContentBuilder&lt;/code&gt;&lt;/a&gt; on the .NET
 side. Both ends must produce byte-identical strings.&lt;/p&gt;
@@ -4859,7 +4950,7 @@ metadata the verifier needs in order to rebuild the
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Authorization&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;Hmac &amp;lt;signature&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;Hmac 2.&amp;lt;signature&amp;gt;&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;always&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
@@ -4887,7 +4978,7 @@ metadata the verifier needs in order to rebuild the
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-http" data-lang="http"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nf"&gt;GET&lt;/span&gt; &lt;span class="nn"&gt;/orders&lt;/span&gt; &lt;span class="kr"&gt;HTTP&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="m"&gt;1.1&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Host&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;api.example.com&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Authorization&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;Hmac 2.k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Policy&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;PaymentsApi&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-Nonce&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;6f9619ff-8b86-d011-b42d-00c04fc964ff&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="n"&gt;Hmac-DateRequested&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="l"&gt;1723651200000&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
@@ -5230,6 +5321,14 @@ data-copied-label="Copied!"
 &lt;td&gt;&lt;code&gt;Guid?&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Policy&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;string?&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Scheme&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;string?&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;HeaderValues&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;IReadOnlyCollection&amp;lt;HeaderValue&amp;gt;&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
@@ -5239,6 +5338,7 @@ data-copied-label="Copied!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;&lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;Signing formats&lt;/a&gt; do not apply to such a policy, so upgrading to v3.0.0 does not change its signatures.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Nothing is added for you. The default builder includes the nonce and the
 timestamp because those are what make a signature single-use and short-lived —

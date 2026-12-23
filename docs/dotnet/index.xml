@@ -873,6 +873,14 @@ data-copied-label="Copied!"
 &lt;td&gt;&lt;code&gt;Guid?&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Policy&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;string?&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Scheme&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;string?&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;HeaderValues&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;&lt;code&gt;IReadOnlyCollection&amp;lt;HeaderValue&amp;gt;&lt;/code&gt;&lt;/td&gt;
 &lt;/tr&gt;
@@ -882,6 +890,7 @@ data-copied-label="Copied!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;&lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;Signing formats&lt;/a&gt; do not apply to such a policy, so upgrading to v3.0.0 does not change its signatures.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Nothing is added for you. The default builder includes the nonce and the
 timestamp because those are what make a signature single-use and short-lived —

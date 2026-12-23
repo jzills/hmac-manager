@@ -332,6 +332,10 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;td&gt;A header was sent but is unusable: a non-&lt;code&gt;Hmac&lt;/code&gt; &lt;code&gt;Authorization&lt;/code&gt;, a nonce that is not a UUID, a date that is not an integer.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;signing-format-refused&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The request is signed in a &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;format&lt;/a&gt; older than the policy&amp;rsquo;s &lt;code&gt;minimumSigningFormat&lt;/code&gt;.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;policy-not-found&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;The request names a policy, or a scheme within one, that is not registered.&lt;/td&gt;
 &lt;/tr&gt;
@@ -893,6 +897,8 @@ its own requests detects no replays.&lt;/p&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;schemes&lt;/span&gt;: &lt;span class="kt"&gt;HmacScheme&lt;/span&gt;&lt;span class="p"&gt;[];&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;maxAgeInSeconds?&lt;/span&gt;: &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 30, verification only
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;clockSkewInSeconds?&lt;/span&gt;: &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 0, verification only
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingFormat?&lt;/span&gt;: &lt;span class="kt"&gt;1&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 2, signing only
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;minimumSigningFormat?&lt;/span&gt;: &lt;span class="kt"&gt;1&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// default 1, verification only
 &lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingContentAccessor?&lt;/span&gt;: &lt;span class="kt"&gt;SigningContentAccessor&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;};&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
@@ -918,6 +924,9 @@ ends do not have to agree, but the shorter of them decides.&lt;/p&gt;
 &lt;p&gt;Set &lt;code&gt;clockSkewInSeconds&lt;/code&gt; to accept requests dated up to that many seconds ahead of the verifier&amp;rsquo;s clock.
 It matches &lt;code&gt;ClockSkewInSeconds&lt;/code&gt; on the .NET side, and a negative value throws a &lt;code&gt;RangeError&lt;/code&gt;.
 See &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;when a client&amp;rsquo;s clock runs fast&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Set &lt;code&gt;signingFormat&lt;/code&gt; to &lt;code&gt;1&lt;/code&gt; for a verifier older than v3.0.0, and &lt;code&gt;minimumSigningFormat&lt;/code&gt; to &lt;code&gt;2&lt;/code&gt; once every signer uses format 2.
+Any other value throws a &lt;code&gt;RangeError&lt;/code&gt;.
+See &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;moving to format 2&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;signingContentAccessor&lt;/code&gt; replaces the default signing string, and matches
 &lt;a href="../../dotnet/custom-signing-content/"&gt;&lt;code&gt;UseSigningContentBuilder&lt;/code&gt;&lt;/a&gt; on the .NET
 side. Both ends must produce byte-identical strings.&lt;/p&gt;
