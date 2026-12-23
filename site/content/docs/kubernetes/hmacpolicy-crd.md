@@ -89,6 +89,11 @@ change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing `privateKeySecretRef`
 at a new one.
 
+The operator also rereads the referenced Secrets every 30 seconds.
+A policy created before its Secret becomes `Ready` once the Secret exists, and a
+key changed inside the same Secret is picked up without editing the policy.
+Deleting the Secret makes the policy `Invalid`, and its requests are refused.
+
 Deleting the last policy is picked up the same way, and the verifier then
 refuses every request.
 A verifier that starts before any policy exists does the same until one arrives.

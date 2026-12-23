@@ -28,6 +28,10 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
     // resolves a controller per reconcile.
     private static readonly SemaphoreSlim RebuildLock = new(1, 1);
 
+    // What each namespace was last given, only to tell whether a recheck changed it. Guarded by
+    // RebuildLock.
+    private static readonly Dictionary<string, string> LastPublished = [];
+
     private readonly IKubernetesClient _client;
     private readonly ILogger<HmacPolicyController> _logger;
     private readonly OperatorOptions _options;
@@ -65,17 +69,24 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         return ReconciliationResult<V1HmacPolicy>.Success(entity);
     }
 
+    /// <summary>
+    /// Rebuilds without an event to prompt it, because nothing reports a change to a referenced
+    /// Secret. Logs only what differs from the last rebuild, so a cluster at rest stays quiet.
+    /// </summary>
+    internal Task RecheckAsync(string @namespace, CancellationToken cancellationToken) =>
+        RebuildAsync(@namespace, cancellationToken, isRecheck: true);
+
     private string ResolveNamespace(V1HmacPolicy entity) =>
         !string.IsNullOrEmpty(_options.WatchNamespace)
             ? _options.WatchNamespace!
             : entity.Metadata.NamespaceProperty ?? _client.GetCurrentNamespace();
 
-    private async Task RebuildAsync(string @namespace, CancellationToken cancellationToken)
+    private async Task RebuildAsync(string @namespace, CancellationToken cancellationToken, bool isRecheck = false)
     {
         await RebuildLock.WaitAsync(cancellationToken);
         try
         {
-            await RebuildCoreAsync(@namespace, cancellationToken);
+            await RebuildCoreAsync(@namespace, isRecheck, cancellationToken);
         }
         finally
         {
@@ -83,7 +94,7 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         }
     }
 
-    private async Task RebuildCoreAsync(string @namespace, CancellationToken cancellationToken)
+    private async Task RebuildCoreAsync(string @namespace, bool isRecheck, CancellationToken cancellationToken)
     {
         var policies = await _client.ListAsync<V1HmacPolicy>(@namespace, cancellationToken: cancellationToken);
         var resolved = new List<ResolvedPolicy>();
@@ -92,15 +103,16 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         // config array with the key-file indices, so there is no need to sort here as well.
         foreach (var policy in policies)
         {
-            var privateKey = await ResolvePrivateKeyAsync(policy, @namespace, cancellationToken);
+            var (privateKey, logUnresolved) = await ResolvePrivateKeyAsync(policy, @namespace, cancellationToken);
             var (isValid, message) = PolicyValidation.Validate(policy.Metadata.Name, policy.Spec.PublicKey, privateKey);
 
             if (isValid)
             {
                 resolved.Add(PolicyMapper.ToResolvedPolicy(policy, privateKey!));
             }
-            else
+            else if (!isRecheck || policy.Status?.Phase != "Invalid" || policy.Status.Message != message)
             {
+                logUnresolved?.Invoke();
                 OperatorLog.PolicyInvalid(_logger, policy.Metadata.Name, @namespace, message);
             }
 
@@ -114,6 +126,15 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         await SaveSecretAsync(@namespace, rendered, cancellationToken);
         await SaveConfigMapAsync(@namespace, rendered.ConfigJson, cancellationToken);
 
+        // Rewritten above even when nothing changed, which restores either object if it was edited or
+        // deleted. The API server ignores an update that changes nothing.
+        var isUnchanged = LastPublished.TryGetValue(@namespace, out var last) && last == rendered.PoliciesJson;
+        LastPublished[@namespace] = rendered.PoliciesJson;
+        if (isRecheck && isUnchanged)
+        {
+            return;
+        }
+
         OperatorLog.ReconcileCompleted(
             _logger, @namespace, resolved.Count, policies.Count, _options.ConfigMapName, _options.SecretName);
 
@@ -123,27 +144,25 @@ public sealed class HmacPolicyController : IEntityController<V1HmacPolicy>
         }
     }
 
-    private async Task<string?> ResolvePrivateKeyAsync(V1HmacPolicy policy, string @namespace, CancellationToken cancellationToken)
+    private async Task<(string? PrivateKey, Action? LogUnresolved)> ResolvePrivateKeyAsync(V1HmacPolicy policy, string @namespace, CancellationToken cancellationToken)
     {
         // Both failures below end up as the same "no private key available" status message, so each
-        // is logged with the detail the status cannot carry — which reference, and which key.
+        // comes with a way to log the detail the status cannot carry — which reference, and which key.
         var reference = policy.Spec.PrivateKeySecretRef;
         if (reference is null || string.IsNullOrEmpty(reference.Name) || string.IsNullOrEmpty(reference.Key))
         {
-            OperatorLog.PrivateKeyReferenceMissing(_logger, policy.Metadata.Name, @namespace);
-            return null;
+            return (null, () =>
+                OperatorLog.PrivateKeyReferenceMissing(_logger, policy.Metadata.Name, @namespace));
         }
 
         var secret = await _client.GetAsync<V1Secret>(reference.Name, @namespace, cancellationToken);
         if (secret?.Data is null || !secret.Data.TryGetValue(reference.Key, out var value))
         {
-            OperatorLog.PrivateKeyNotResolved(
-                _logger, policy.Metadata.Name, @namespace, reference.Name, reference.Key);
-
-            return null;
+            return (null, () => OperatorLog.PrivateKeyNotResolved(
+                _logger, policy.Metadata.Name, @namespace, reference.Name, reference.Key));
         }
 
-        return Encoding.UTF8.GetString(value);
+        return (Encoding.UTF8.GetString(value), null);
     }
 
     private async Task UpdateStatusIfChangedAsync(V1HmacPolicy policy, string phase, string? message, CancellationToken cancellationToken)

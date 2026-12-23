@@ -497,6 +497,64 @@ teardown_ingress() {
     [ "$status" -eq 0 ]
 }
 
+# True (exit 0) when the operator has published a policy with the given private key.
+published_key_is() {
+    kubectl get secret hmac-manager-keys -n "$HMAC_NS" -o jsonpath='{.data.policies\.json}' \
+        | base64 -d | python3 -c '
+import json, sys
+name, key = sys.argv[1:3]
+policies = json.load(sys.stdin)["HmacManager"]
+sys.exit(0 if any(p["Name"] == name and p["Keys"]["PrivateKey"] == key for p in policies) else 1)
+' "$1" "$2"
+}
+
+wait_for_published_key() {
+    local deadline=$((SECONDS + $3))
+    while [ $SECONDS -lt $deadline ]; do
+        published_key_is "$1" "$2" && return 0
+        sleep 2
+    done
+    return 1
+}
+
+@test "kubectl-managed HmacPolicy: a Secret created after the policy, then changed in place, is picked up" {
+    local first second
+    first=$(printf 'first-late-secret-key' | base64)
+    second=$(printf 'second-late-secret-key' | base64)
+
+    kubectl apply -f - <<EOF 2>&1
+apiVersion: hmac-manager.io/v1alpha1
+kind: HmacPolicy
+metadata:
+  name: kubectl-late-secret
+  namespace: $HMAC_NS
+  labels: { e2e-test: kubectl-lifecycle }
+spec:
+  publicKey: "00000000-0000-0000-0000-0000000000e5"
+  privateKeySecretRef: { name: late-secret, key: privateKey }
+EOF
+
+    run wait_for_status_phase "kubectl-late-secret" "Invalid" 60
+    [ "$status" -eq 0 ]
+
+    # Nothing below touches the policy itself.
+    kubectl create secret generic late-secret -n "$HMAC_NS" --from-literal=privateKey="$first"
+
+    run wait_for_status_phase "kubectl-late-secret" "Ready" 90
+    [ "$status" -eq 0 ]
+    run wait_for_published_key "kubectl-late-secret" "$first" 30
+    [ "$status" -eq 0 ]
+
+    kubectl patch secret late-secret -n "$HMAC_NS" --type merge \
+        -p "{\"stringData\":{\"privateKey\":\"$second\"}}"
+
+    run wait_for_published_key "kubectl-late-secret" "$second" 90
+    [ "$status" -eq 0 ]
+
+    kubectl delete hmacpolicy kubectl-late-secret -n "$HMAC_NS" --wait=true
+    kubectl delete secret late-secret -n "$HMAC_NS"
+}
+
 @test "kubectl-managed HmacPolicy: a scheme signs+verifies with its header (200) and rejects a tampered header (403)" {
     kubectl apply -f - <<EOF 2>&1
 apiVersion: hmac-manager.io/v1alpha1
