@@ -38,7 +38,7 @@ public class ConcurrentReconcileTests
         await Task.WhenAll(older, newer);
 
         Assert.That(cluster.ConfigJson, Does.Contain("\"kept\"").And.Not.Contain("\"deleted\""));
-        Assert.That(cluster.KeyCount, Is.EqualTo(1));
+        Assert.That(cluster.PoliciesJson, Does.Contain("\"kept\"").And.Not.Contain("\"deleted\""));
     }
 
     // A controller each, as KubeOps resolves one per reconcile.
@@ -55,7 +55,7 @@ public class ConcurrentReconcileTests
         public TaskCompletionSource FirstSecretRead { get; } = new();
         public TaskCompletionSource ReleaseFirstSecretRead { get; } = new();
         public string? ConfigJson { get; private set; }
-        public int KeyCount { get; private set; }
+        public string? PoliciesJson { get; private set; }
 
         public V1HmacPolicy AddPolicy(string name)
         {
@@ -87,7 +87,7 @@ public class ConcurrentReconcileTests
                     ConfigJson = configMap.Data["config.json"];
                     return Task.FromResult(configMap);
                 case ("SaveAsync", V1Secret secret):
-                    KeyCount = secret.Data.Count;
+                    PoliciesJson = Encoding.UTF8.GetString(secret.Data["policies.json"]);
                     return Task.FromResult(secret);
                 default:
                     throw new NotSupportedException(method.ToString());

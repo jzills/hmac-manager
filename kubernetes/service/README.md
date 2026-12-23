@@ -71,8 +71,8 @@ For advanced use cases or deployments without Helm.
 | `Metrics__Enabled` | No | Serve Prometheus metrics on the metrics port (default: `true`; the chart sets it from `metrics.enabled`). |
 | `Metrics__Port` | No | Port for `/metrics` (default: `9464`). |
 
-Policies are loaded from a JSON config file mounted at
-`/etc/hmac-manager/config.json`:
+The service loads its policies from `/etc/hmac-manager/secrets/policies.json`, which the operator publishes and which includes the private keys.
+Without that file, it loads them from `/etc/hmac-manager/config.json`, and each private key from its own file under `/etc/hmac-manager/secrets`:
 
 ```json
 {
