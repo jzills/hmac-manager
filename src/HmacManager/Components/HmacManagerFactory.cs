@@ -143,7 +143,7 @@ public class HmacManagerFactory : IHmacManagerFactory
     /// <returns>A new <see cref="HmacManager"/> instance.</returns>
     private HmacManager CreateManager(HmacPolicy options, INonceCache cache) =>
         new HmacManager(
-            CreateOptions(options.Name!, options.Nonce.MaxAgeInSeconds),
+            CreateOptions(options.Name!, options.Nonce.MaxAgeInSeconds, options.ClockSkewInSeconds),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
             CreateResultFactory(options.Name!),
             cache,
@@ -162,6 +162,7 @@ public class HmacManagerFactory : IHmacManagerFactory
             CreateOptions(
                 options.Name!, 
                 options.Nonce.MaxAgeInSeconds, 
+                options.ClockSkewInSeconds,
                 options.Schemes.Get(scheme)
             ),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
@@ -204,16 +205,18 @@ public class HmacManagerFactory : IHmacManagerFactory
         });
 
     /// <summary>
-    /// Creates <see cref="HmacManagerOptions"/> with specified policy, expiration time, and optional scheme.
+    /// Creates <see cref="HmacManagerOptions"/> with specified policy, expiration time, clock skew, and optional scheme.
     /// </summary>
     private HmacManagerOptions CreateOptions(
         string policy, 
         int maxAgeInSeconds, 
+        int clockSkewInSeconds,
         Scheme? scheme = null
     ) => 
         new HmacManagerOptions(policy) 
         {
             MaxAgeInSeconds = maxAgeInSeconds, 
+            ClockSkewInSeconds = clockSkewInSeconds,
             Scheme = scheme,
             HeaderBuilder = HeaderBuilderFactory.Create(),
             HeaderParser = HeaderParserFactory.Create()

@@ -137,7 +137,7 @@ public class HmacManager : IHmacManager
             return (ResultFactory.Failure(), HmacMetrics.VerificationOutcome.HeadersMissing);
         }
 
-        if (!incomingHmac.DateRequested.HasValidDateRequested(Options.MaxAgeInSeconds, Clock))
+        if (!incomingHmac.DateRequested.HasValidDateRequested(Options.MaxAgeInSeconds, Options.ClockSkewInSeconds, Clock))
         {
             HmacLog.VerificationRequestExpired(
                 Logger, Options.Policy, incomingHmac.DateRequested, Options.MaxAgeInSeconds);
@@ -164,7 +164,7 @@ public class HmacManager : IHmacManager
         // expiry in the past, and some stores throw on one. It is also what makes the cache's
         // answer unambiguous: a refusal after this point is a replay, however long the store
         // takes to give it.
-        if (!incomingHmac.DateRequested.HasValidDateRequested(Options.MaxAgeInSeconds, Clock))
+        if (!incomingHmac.DateRequested.HasValidDateRequested(Options.MaxAgeInSeconds, Options.ClockSkewInSeconds, Clock))
         {
             HmacLog.VerificationRequestExpired(
                 Logger, Options.Policy, incomingHmac.DateRequested, Options.MaxAgeInSeconds);

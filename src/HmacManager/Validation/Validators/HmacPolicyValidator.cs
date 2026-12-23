@@ -3,7 +3,7 @@ using HmacManager.Policies;
 namespace HmacManager.Validation;
 
 /// <summary>
-/// Validates a <see cref="HmacPolicy"/> object, ensuring that its name and keys are valid.
+/// Validates a <see cref="HmacPolicy"/> object, ensuring that its name, keys and clock skew are valid.
 /// </summary>
 internal class HmacPolicyValidator : IValidator<HmacPolicy>
 {
@@ -25,6 +25,14 @@ internal class HmacPolicyValidator : IValidator<HmacPolicy>
     public ValidationResult Validate(HmacPolicy validatable) =>
         new ValidationResult(
             _nameValidator.Validate(validatable.Name),
-            _keysValidator.Validate(validatable.Keys)
+            _keysValidator.Validate(validatable.Keys),
+            ValidateClockSkew(validatable.ClockSkewInSeconds)
         );
+
+    private static ValidationResult ValidateClockSkew(int clockSkewInSeconds) =>
+        clockSkewInSeconds >= 0
+            ? new ValidationResult(isValid: true)
+            : new ValidationResult(isValid: false,
+                new ArgumentOutOfRangeException(
+                    nameof(HmacPolicy.ClockSkewInSeconds), clockSkewInSeconds, "The clock skew cannot be negative."));
 }

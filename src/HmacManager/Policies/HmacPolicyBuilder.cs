@@ -25,6 +25,11 @@ public class HmacPolicyBuilder
     internal readonly Nonce Nonce = new();
 
     /// <summary>
+    /// How far ahead of this host's clock a request may be dated, in seconds.
+    /// </summary>
+    internal int ClockSkewInSeconds;
+
+    /// <summary>
     /// Holds a collection of header schemes used in the HMAC authentication process.
     /// </summary>
     internal readonly SchemeCollection Schemes = new();
@@ -120,6 +125,20 @@ public class HmacPolicyBuilder
     }
 
     /// <summary>
+    /// Accepts requests dated up to <paramref name="clockSkewInSeconds"/> ahead of this host's clock,
+    /// for callers whose clocks run fast. Without it, any request dated in the future is rejected.
+    /// </summary>
+    /// <param name="clockSkewInSeconds">The number of seconds, which cannot be negative. It does not extend the max age.</param>
+    /// <returns>A <see cref="HmacPolicyBuilder"/> that can be used to further configure a policy.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="clockSkewInSeconds"/> is negative.</exception>
+    public HmacPolicyBuilder UseClockSkew(int clockSkewInSeconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(clockSkewInSeconds);
+        ClockSkewInSeconds = clockSkewInSeconds;
+        return this;
+    }
+
+    /// <summary>
     /// Defines the configuration for creating signing content for an <see cref="Hmac"/>.
     /// </summary>
     /// <param name="signingContentAccessor"></param>
@@ -161,6 +180,7 @@ public class HmacPolicyBuilder
             Algorithms = Algorithms,
             Keys = Keys,
             Nonce = Nonce,
+            ClockSkewInSeconds = ClockSkewInSeconds,
             Schemes = Schemes,
             SigningContentBuilder = SigningContentBuilder
         };

@@ -138,7 +138,7 @@ entirely — the handler signs after the `BaseAddress` has been applied.
 | A proxy rewriting `Host` or the path | mismatch on every request |
 | Signing a relative URI | `AbsoluteUriException`, or a universal mismatch |
 | Reading the request body before signing | body hash differs; the stream was already consumed |
-| Clock skew past the replay window | rejected as expired, not as a mismatch |
+| Clock skew past the replay window, or a signer whose clock [runs ahead](../nonce-and-replay/#when-a-clients-clock-runs-fast) | rejected as expired, not as a mismatch |
 | Different algorithms on each side | mismatch on every request |
 | A scheme header added *after* signing | mismatch, or a signing failure |
 | A percent-encoded unreserved character in the path (`%41` for `A`) | mismatch on that request only |

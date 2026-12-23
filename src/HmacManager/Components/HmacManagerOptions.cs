@@ -30,6 +30,12 @@ public class HmacManagerOptions
     public int MaxAgeInSeconds { get; init; } = 30;
 
     /// <summary>
+    /// Gets or sets how far ahead of this host's clock a request may be dated, in seconds.
+    /// Default value is 0, which rejects any request dated in the future.
+    /// </summary>
+    public int ClockSkewInSeconds { get; init; }
+
+    /// <summary>
     /// Gets or sets the <see cref="IHmacHeaderBuilder"/> used to build headers.
     /// </summary>
     public required IHmacHeaderBuilder HeaderBuilder { get; init; }

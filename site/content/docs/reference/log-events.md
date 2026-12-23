@@ -52,7 +52,7 @@ Each failure mode has its own id, so the id alone says what went wrong:
 
 | Seeing | Means |
 | --- | --- |
-| 1102 | Clocks disagree by more than the replay window, or the request really is old |
+| 1102 | The request really is old, the caller's clock is behind by more than the replay window, or it [runs ahead](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast) of this host's |
 | 1103 | The same nonce twice — a genuine replay, or a client reusing one |
 | 1104 | The two sides built different [signing content](../../concepts/signing-content/) |
 | 1101 | A scheme header was missing from the request |

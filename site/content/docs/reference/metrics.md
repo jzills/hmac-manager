@@ -43,7 +43,7 @@ one outcome.
 | `unknown_scheme` | yes, no scheme | The policy exists but does not declare the scheme the request named. |
 | `keys_rejected` | yes | `HmacEvents.OnValidateKeys` refused the policy's keys (ASP.NET Core handler only). |
 | `headers_missing` | yes | A header the request's scheme signs is absent. |
-| `expired` | yes | Outside the policy's `MaxAgeInSeconds` window. Usually clock skew. |
+| `expired` | yes | Outside the policy's `MaxAgeInSeconds` window, or dated further ahead than its `ClockSkewInSeconds`. Usually clock skew. |
 | `signature_mismatch` | yes | The recomputed signature differs: a wrong key, a client bug, or a forgery. [Reading a rejection](../log-events/#reading-a-rejection) covers telling them apart. |
 | `replayed` | yes | The nonce was already claimed. |
 | `error` | yes | Verification threw, almost always because the nonce cache could not be reached. The request is refused (the cache fails closed), so a store outage shows here rather than as a gap in traffic. |

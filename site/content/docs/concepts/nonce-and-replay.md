@@ -52,11 +52,32 @@ policy.UseMemoryCache(maxAgeInSeconds: 300);
 ```
 
 `maxAgeInSeconds` is both the freshness window and how long a nonce is
-remembered. It has to absorb the real clock skew between signer and verifier
-plus network time — too tight and legitimate requests fail; too loose and a
+remembered. It has to absorb network time, plus the clock skew of a signer whose
+clock runs behind the verifier's — too tight and legitimate requests fail; too loose and a
 captured request stays replayable for longer, and the cache holds more.
 
 Minutes, not hours. The chart defaults to 60 seconds.
+
+## When a client's clock runs fast
+
+A longer window does not help a signer whose clock is ahead of the verifier's.
+By default, a request dated in the future is rejected as expired, even by a fraction of a second.
+Synchronizing both clocks with NTP is the first fix.
+If small differences remain, set a clock skew on the verifier's policy:
+
+```csharp
+policy.UseClockSkew(clockSkewInSeconds: 5);
+```
+
+In a .NET configuration file, set `"ClockSkewInSeconds": 5` on the policy, beside its `Name`.
+In the TypeScript client, set `clockSkewInSeconds: 5` on the policy.
+
+The verifier then accepts a request dated up to 5 seconds ahead of its own clock.
+The setting defaults to `0`, cannot be negative, and has no effect on signing.
+
+Keep it to a few seconds.
+A request dated ahead stays valid until its own date plus `maxAgeInSeconds`, so the skew adds that much to how long a captured request can be used.
+Its nonce is remembered for the same time, so a replay is still refused.
 
 ## Which cache
 

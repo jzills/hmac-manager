@@ -17,6 +17,7 @@ import MemoryNonceStore from "./caching/memory-nonce-store";
 import BadHeaderFormatError from "./exceptions/bad-header-format-error";
 import MissingHeaderError from "./exceptions/missing-header-error";
 import { timingSafeEqual } from "./utilities/hmac-utilities";
+import { getClockSkewInSeconds } from "./utilities/clock-skew";
 import { getUnusableReason } from "./node/unusable-requests";
 
 /**
@@ -76,6 +77,11 @@ export default class HmacManager {
     private readonly maxAgeInSeconds: number;
 
     /**
+     * How far ahead of this host's clock a request may be dated, in seconds.
+     */
+    private readonly clockSkewInSeconds: number;
+
+    /**
      * Constructs an HmacManager instance.
      * @param policy - The policy defining the public and private keys for HMAC signing.
      * @param scheme - The scheme specifying headers required for HMAC (optional).
@@ -95,6 +101,7 @@ export default class HmacManager {
         this.scheme = scheme;
         this.headerBuilder = headerBuilder;
         this.maxAgeInSeconds = policy.maxAgeInSeconds ?? DefaultMaxAgeInSeconds;
+        this.clockSkewInSeconds = getClockSkewInSeconds(policy);
         this.headerParserFactory = verification.headerParserFactory ??
             new HmacHeaderParserFactory(false);
         this.nonceStore = verification.nonceStore ?? new MemoryNonceStore();
@@ -244,14 +251,13 @@ export default class HmacManager {
      * Whether a signature made at this moment is still inside its validity window.
      *
      * Mirrors `HasValidDateRequested` on the .NET side, including its rejection of
-     * future-dated requests outright — there is no skew allowance in either direction.
-     * A verifier whose clock is behind its signers' will reject their requests, which is
-     * a real operational hazard, but the two implementations agreeing about which
-     * requests are valid matters more than either being lenient on its own.
+     * any future-dated request unless the policy sets `clockSkewInSeconds`. The skew
+     * applies to future dates only: the maximum age already allows for a signer whose
+     * clock runs behind.
      */
     private hasValidDateRequested = (dateRequested: Date): boolean => {
         const elapsed = Date.now() - dateRequested.getTime();
-        return elapsed >= 0 && elapsed < this.maxAgeInSeconds * 1000;
+        return elapsed >= -this.clockSkewInSeconds * 1000 && elapsed < this.maxAgeInSeconds * 1000;
     }
 
     /**

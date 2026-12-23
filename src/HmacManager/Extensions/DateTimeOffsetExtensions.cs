@@ -14,16 +14,21 @@ internal static class DateTimeOffsetExtensions
     public static bool HasValidDateRequested(
       this DateTimeOffset dateRequested,
       int maxAgeInSeconds
-    ) => dateRequested.HasValidDateRequested(maxAgeInSeconds, TimeProvider.System);
+    ) => dateRequested.HasValidDateRequested(maxAgeInSeconds, clockSkewInSeconds: 0, TimeProvider.System);
 
+    /// <summary>
+    /// As above, also accepting a date up to <paramref name="clockSkewInSeconds"/> ahead of <paramref name="clock"/>.
+    /// The skew applies to future dates only: the maximum age already allows for a caller whose clock runs behind.
+    /// </summary>
     internal static bool HasValidDateRequested(
       this DateTimeOffset dateRequested,
       int maxAgeInSeconds,
+      int clockSkewInSeconds,
       TimeProvider clock
     )
     {
         TimeSpan elapsed = clock.GetUtcNow().Subtract(dateRequested);
-        return elapsed >= TimeSpan.Zero
+        return elapsed >= -TimeSpan.FromSeconds(clockSkewInSeconds)
             && elapsed < TimeSpan.FromSeconds(maxAgeInSeconds);
     }
 }
