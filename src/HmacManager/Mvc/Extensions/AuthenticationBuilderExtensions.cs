@@ -47,7 +47,7 @@ public static class AuthenticationBuilderExtensions
     {
         var policies = configurationSection.GetPolicySection();
 
-        builder.AddHmacScheme(policies);
+        builder.AddHmacScheme();
         builder.Services.AddHmacManager(new HmacManagerOptions(policies));
         
         return builder;
@@ -70,7 +70,7 @@ public static class AuthenticationBuilderExtensions
     {
         var policies = configurationSection.GetPolicySection();
 
-        builder.AddHmacScheme(policies, events);
+        builder.AddHmacScheme(events);
         builder.Services.AddHmacManager(new HmacManagerOptions(policies));
         
         return builder;
@@ -95,20 +95,17 @@ public static class AuthenticationBuilderExtensions
         );
 
     /// <summary>
-    /// Adds an HMAC authentication scheme with a specific set of policies to the <see cref="AuthenticationBuilder"/>.
+    /// Adds an HMAC authentication scheme to the <see cref="AuthenticationBuilder"/>.
     /// </summary>
     /// <param name="builder">The authentication builder to which the scheme will be added.</param>
-    /// <param name="policies">The set of HMAC policies that will be applied to the scheme.</param>
     /// <param name="events">Optional events for the HMAC authentication scheme.</param>
     /// <remarks>
-    /// This method adds an HMAC authentication scheme with a pre-configured set of policies and events.
-    /// It allows users to specify custom HMAC policies and authentication events for more control over
-    /// the authentication process.
+    /// The handler takes its policies from the services <c>AddHmacManager</c> registers, so only the
+    /// events are set here. They are set on the instance ASP.NET Core supplies: an options object
+    /// created in the delegate would be discarded, and its events with it.
     /// </remarks>
     internal static void AddHmacScheme(
         this AuthenticationBuilder builder,
-        IHmacPolicyCollection policies,
         HmacEvents? events = null
-    ) => builder.AddHmacScheme(_ => new HmacAuthenticationOptions(policies) 
-            { Events = events ?? new HmacEvents() });
+    ) => builder.AddHmacScheme(options => options.Events = events ?? new HmacEvents());
 }

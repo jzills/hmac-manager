@@ -15,9 +15,6 @@ public class HmacAuthenticationOptions : AuthenticationSchemeOptions
     {
     }
 
-    internal HmacAuthenticationOptions(IHmacPolicyCollection policies) =>
-        Options = new HmacManagerOptions(policies);
-
     /// <summary>
     /// The options for configuring an <see cref="HmacManager"/> instance.
     /// </summary>
