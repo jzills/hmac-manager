@@ -1050,15 +1050,10 @@ reported at &lt;code&gt;Warning&lt;/code&gt; (event 1201).&lt;/p&gt;
 &lt;p&gt;Outside dependency injection, pass a &lt;code&gt;NonceCacheCollection&lt;/code&gt; to
 &lt;code&gt;HmacManagerFactory&lt;/code&gt;, or a single cache to the &lt;code&gt;HmacManager&lt;/code&gt; constructor.&lt;/p&gt;
 &lt;h2&gt;Migrating from &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt;&lt;span class="hx:absolute hx:-mt-20" id="migrating-from-setasync-and-containsasync"&gt;&lt;/span&gt;
-&lt;a href="#migrating-from-setasync-and-containsasync" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Before &lt;code&gt;TryAddAsync&lt;/code&gt;, a cache implemented &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt;. Both are
-obsolete and will be removed in the next major version. A cache that still
-implements only those keeps working: the default &lt;code&gt;TryAddAsync&lt;/code&gt; refuses an
-expired entry, then calls &lt;code&gt;ContainsAsync&lt;/code&gt; and &lt;code&gt;SetAsync&lt;/code&gt;. That is check-then-set,
-so it is not atomic, and the two-argument &lt;code&gt;SetAsync&lt;/code&gt; never learns the policy&amp;rsquo;s
-max age — your cache&amp;rsquo;s own TTL applies, and if it is shorter than the policy&amp;rsquo;s
-window a replay can get through after the entry expires.&lt;/p&gt;
-&lt;p&gt;To migrate, derive from &lt;code&gt;NonceCache&lt;/code&gt; and move the logic into &lt;code&gt;TryAddCoreAsync&lt;/code&gt;, or
-implement &lt;code&gt;TryAddAsync&lt;/code&gt; directly against the contract above.&lt;/p&gt;</description></item><item><title>Redis nonce cache</title><link>https://j.zills.io/hmac-manager/docs/dotnet/redis-nonce-cache/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/dotnet/redis-nonce-cache/</guid><description>
+&lt;a href="#migrating-from-setasync-and-containsasync" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Version 3.0.0 removed &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt; from &lt;code&gt;INonceCache&lt;/code&gt;, and &lt;code&gt;TryAddAsync&lt;/code&gt; no longer has a default.
+A cache that implements only the old members does not compile against it.&lt;/p&gt;
+&lt;p&gt;To migrate, derive from &lt;code&gt;NonceCache&lt;/code&gt; and move the logic into &lt;code&gt;TryAddCoreAsync&lt;/code&gt;, or implement &lt;code&gt;TryAddAsync&lt;/code&gt; directly against the contract above.
+Both also work on v2.14.0, so you can migrate before you upgrade.&lt;/p&gt;</description></item><item><title>Redis nonce cache</title><link>https://j.zills.io/hmac-manager/docs/dotnet/redis-nonce-cache/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/dotnet/redis-nonce-cache/</guid><description>
 &lt;p&gt;The built-in &lt;code&gt;Distributed&lt;/code&gt; cache works through &lt;code&gt;IDistributedCache&lt;/code&gt;, which has
 no conditional write. It checks for a nonce and then records it, so two copies
 of a request reaching two instances at the same moment can both be accepted —
@@ -1240,9 +1235,7 @@ data-copied-label="Copied!"
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;p&gt;Pass it to the &lt;code&gt;HmacManager&lt;/code&gt; constructor, or put it in a &lt;code&gt;NonceCacheCollection&lt;/code&gt;
-for &lt;code&gt;HmacManagerFactory&lt;/code&gt;. Dispose it to close the connection it opened.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;RedisNonceCache&lt;/code&gt; implements &lt;code&gt;TryAddAsync&lt;/code&gt;, which is all the library calls.
-The obsolete &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt; throw &lt;code&gt;NotSupportedException&lt;/code&gt;.&lt;/p&gt;</description></item><item><title>Logging</title><link>https://j.zills.io/hmac-manager/docs/dotnet/logging/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/dotnet/logging/</guid><description>
+for &lt;code&gt;HmacManagerFactory&lt;/code&gt;. Dispose it to close the connection it opened.&lt;/p&gt;</description></item><item><title>Logging</title><link>https://j.zills.io/hmac-manager/docs/dotnet/logging/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/dotnet/logging/</guid><description>
 &lt;p&gt;HmacManager writes to &lt;code&gt;ILogger&lt;/code&gt; and needs no configuration to do so — register
 the library the usual way and every component picks up the host&amp;rsquo;s logger.
 Nothing is written when logging is not configured: each type falls back to
