@@ -42,7 +42,6 @@ public class Test_HmacAuthenticationHandler_UnknownPolicy : TestServiceCollectio
         var signingResult = await hmacManager!.SignAsync(request);
         FilterContext.HttpContext.Request.ConfigureFor(uri, HttpMethod.Get);
         FilterContext.HttpContext.Request.AddHmacHeaders(signingResult);
-        FilterContext.HttpContext.Request.Headers.Append("Scheme_Header_1", "Scheme_Header_Value_1");
         FilterContext.HttpContext.Request.Headers[HmacAuthenticationDefaults.Headers.Policy] = "ThisPolicyIsNotRegistered";
 
         AuthenticateResult? authenticateResult = null;

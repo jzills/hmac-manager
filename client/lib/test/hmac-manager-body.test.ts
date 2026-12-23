@@ -36,9 +36,9 @@ test("a request body is covered by the signing content", async () => {
         method: "POST"
     }));
 
-    const withBodyFields = result.hmac!.signingContent.split(":").length;
-    const withoutBodyFields = withoutBody.hmac!.signingContent.split(":").length;
-    assert.equal(withBodyFields, withoutBodyFields + 1);
+    // The content hash is the last line, which is empty without a body.
+    assert.match(result.hmac!.signingContent, /\n[^\n]+$/);
+    assert.match(withoutBody.hmac!.signingContent, /\n$/);
 });
 
 test("a different body produces different signing content", async () => {

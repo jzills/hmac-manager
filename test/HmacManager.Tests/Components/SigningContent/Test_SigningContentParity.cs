@@ -84,9 +84,15 @@ public class Test_SigningContentParity
 
         var signingContent = await provider.ComputeSigningContentAsync(
             request,
-            DateTimeOffset.FromUnixTimeMilliseconds(testCase.DateRequestedMs),
-            Guid.Parse(testCase.Nonce),
-            headerValues);
+            new HmacPartial
+            {
+                Policy = testCase.Policy,
+                Scheme = testCase.Scheme,
+                DateRequested = DateTimeOffset.FromUnixTimeMilliseconds(testCase.DateRequestedMs),
+                Nonce = Guid.Parse(testCase.Nonce),
+                HeaderValues = headerValues,
+                SigningFormat = testCase.SigningFormat
+            });
 
         return (signingContent, await provider.ComputeSignatureAsync(signingContent));
     }
@@ -117,6 +123,9 @@ public class Test_SigningContentParity
     {
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
+        public int SigningFormat { get; set; } = 1;
+        public string Policy { get; set; } = string.Empty;
+        public string? Scheme { get; set; }
         public string Method { get; set; } = string.Empty;
         public string Url { get; set; } = string.Empty;
         public long DateRequestedMs { get; set; }

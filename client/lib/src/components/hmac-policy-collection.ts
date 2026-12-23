@@ -1,6 +1,7 @@
 import HmacPolicy from "./hmac-policy";
 import HmacScheme from "./hmac-scheme";
 import { getClockSkewInSeconds } from "../utilities/clock-skew";
+import { getSigningFormats } from "../utilities/signing-format";
 
 /**
  * Represents a collection of HMAC policies and their associated schemes.
@@ -23,8 +24,9 @@ export default class HmacPolicyCollection {
      */
     constructor(policies: HmacPolicy[]) {
         for (const policy of policies) {
-            // Checked here so that a bad value fails at startup, not on the first request.
+            // Checked here so that bad values fail at startup, not on the first request.
             getClockSkewInSeconds(policy);
+            getSigningFormats(policy);
             this.policies[policy.name] = policy;
 
             for (const scheme of policy.schemes) {

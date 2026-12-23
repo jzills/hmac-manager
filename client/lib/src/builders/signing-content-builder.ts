@@ -11,6 +11,9 @@ export default class SigningContentBuilder {
         dateRequested: new Date(),
         nonce: "",
         publicKey: "",
+        policy: "",
+        scheme: null,
+        signedHeaderNames: [],
         signedHeaders: []
     };
 
@@ -78,10 +81,23 @@ export default class SigningContentBuilder {
                 throw new MissingHeaderError(
                     "There are missing headers that are required for signing.");
             } else {
+                this.context.signedHeaderNames = signedHeaders;
                 this.context.signedHeaders = headerValues as string[];
             }
         }
 
+        return this;
+    }
+
+    /**
+     * Adds the names of the policy and scheme the request is signed under.
+     * @param policy The name of the policy.
+     * @param scheme The name of the scheme, or null if there is none.
+     * @returns The instance of the builder for method chaining.
+     */
+    withNames = (policy: string, scheme: string | null) => {
+        this.context.policy = policy;
+        this.context.scheme = scheme;
         return this;
     }
 

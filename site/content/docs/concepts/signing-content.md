@@ -11,33 +11,86 @@ signing-content mismatch.
 
 ## The format
 
-Segments are joined with `:` in this order:
+The content has one field per line, always in this order, joined with a single line feed and with none at the end.
+A field that does not apply is an empty line.
+
+| Line | Value |
+| --- | --- |
+| Marker | `hmac-manager-2` |
+| Method | `GET`, `POST`, … |
+| Path and query | `/orders?page=2` |
+| Authority | `api.example.com`, with the port if it is not the default |
+| Date requested | Unix time in **milliseconds** |
+| Nonce | a GUID generated per request, canonical **lowercase** |
+| Public key | the policy's public key GUID, canonical **lowercase** |
+| Policy | the name of the policy |
+| Scheme | the name of the scheme, empty without one |
+| Content hash | hash of the request body's bytes in base64, empty when the body is |
+| One line per scheme header | `{name}:{value}`, the name in **lowercase** and the value **trimmed**, in the order the scheme declares |
+
+A `GET` signed with a scheme that covers `X-Account` and `X-Role`, for example:
+
+```
+hmac-manager-2
+GET
+/orders?page=2
+api.example.com
+1723651200000
+6f9619ff-8b86-d011-b42d-00c04fc964ff
+00000000-0000-0000-0000-000000000001
+PaymentsApi
+UserScheme
+
+x-account:acme:admin
+x-role:user
+```
+
+That string is hashed with the signing algorithm and the private key, and the result goes into `Authorization: Hmac 2.<signature>`.
+The `2.` tells the verifier which format was signed.
+
+No field can contain a line break, and signing one that does fails.
+Two different requests therefore never share the same content.
+
+A header sent more than once is signed as all of its values joined with `, `, which is how `HttpClient` and `fetch` send them.
+
+## The earlier format
+
+Versions before v3.0.0 of the .NET library and the TypeScript client sign format 1, and send the signature without a prefix.
+It joins its segments with `:` in this order:
 
 ```
 {method}:{path and query}:{authority}:{dateRequested}:{publicKey}[:{contentHash}][:{schemeHeaderValues…}]:{nonce}
 ```
 
-| Segment | Value | Present |
+Nothing in it shows where one header value ends and the next begins.
+When a scheme covers two or more headers and a value can contain a colon, text can move from one header to another without changing the signature.
+It also leaves out the names of the policy, the scheme and the headers, and in .NET any value of a repeated header after the first.
+
+### Moving to format 2
+
+{{% hm-note kind="warn" %}}
+Upgrade verifiers before signers.
+A verifier older than v3.0.0 refuses format 2, which v3.0.0 signs by default.
+{{% /hm-note %}}
+
+1. **Upgrade every verifier to v3.0.0.** It accepts both formats.
+2. **Upgrade the signers.** A signer that calls a verifier you cannot upgrade yet can keep format 1 for that policy.
+3. **Refuse format 1 on each policy** once nothing signs it. Until then, the weakness above remains for that policy.
+
+| | Keep signing format 1 | Refuse format 1 |
 | --- | --- | --- |
-| `method` | `GET`, `POST`, … | always |
-| `path and query` | `/orders?page=2` | always |
-| `authority` | `api.example.com`, with port if non-default | always |
-| `dateRequested` | Unix time in **milliseconds** | always |
-| `publicKey` | the policy's public key GUID, canonical **lowercase** | always |
-| `contentHash` | hash of the request body's bytes | only when the body is **non-empty** |
-| scheme header values | the values, **trimmed**, in the order the scheme declares | only with a scheme |
-| `nonce` | a GUID generated per request, canonical **lowercase** | always |
+| .NET builder | `policy.UseSigningFormat(1)` | `policy.UseMinimumSigningFormat(2)` |
+| .NET configuration | `"SigningFormat": 1` | `"MinimumSigningFormat": 2` |
+| TypeScript policy | `signingFormat: 1` | `minimumSigningFormat: 2` |
 
-A concrete example — a `GET` with no body and no scheme:
+To see whether anything still signs format 1, look at the `hmac_manager.signing_format` tag on the [verifications metric](../../reference/metrics/).
+In TypeScript, read `result.hmac.signingFormat` after a successful `verify`.
 
-```
-GET:/orders:api.example.com:1723651200000:00000000-0000-0000-0000-000000000001:6f9619ff-8b86-d011-b42d-00c04fc964ff
-```
+Neither setting affects a policy with [its own signing content](../../dotnet/custom-signing-content/).
 
-That string is hashed with the signing algorithm and the private key, and the
-result goes into `Authorization: Hmac <signature>`.
+## What each side normalizes
 
-The .NET and TypeScript implementations build the same string. The authority
+The .NET and TypeScript implementations build the same string, and the rules below apply to both formats. The authority
 segment is built from `Uri.IdnHost` in .NET and `URL.host` in the browser,
 both of which include a non-default port and omit a default one, which is
 what makes a request signed in a browser verify in .NET.
@@ -84,19 +137,16 @@ and HTTP itself treats optional whitespace around a field value as
 insignificant, so a value signed untrimmed would not match what the parser on
 the receiving end delivers.
 
-**An empty body contributes no segment.** A `POST` whose body is present but
-zero-length is treated exactly like one with no body at all — there is no
-content-hash segment on either side. Hashing the empty string instead would
-produce a segment no verifier reproduces. That holds when the length is not
+**An empty body has no content hash.** A `POST` whose body is present but
+zero-length is treated exactly like one with no body at all. Hashing the empty string instead would
+produce a value no verifier reproduces. That holds when the length is not
 known up front, too: the .NET signer and verifier and the ext-authz service
 all read a streamed body (a chunked upload, for instance) before deciding, so an
 empty one is measured
 as empty rather than assumed to be content, and a non-empty one is hashed in
 full and still reaches the endpoint.
 
-The string is hashed as **UTF-8**. Every segment above is ASCII, where the
-encoding makes no difference — except the values a scheme contributes, which are
-whatever the caller put in those headers.
+The string is hashed as **UTF-8**, which matters for policy and scheme names and for header values, the only parts that are not always ASCII.
 
 **The body is hashed as the bytes that are sent.**
 It is never decoded, so a binary body, a byte order mark and a body in another charset are all covered exactly.
@@ -166,7 +216,7 @@ changes the wire format for a case nobody is deliberately relying on:
 
 To see the two strings side by side, turn `Trace` on for the `HmacManager`
 category on both ends and compare event 1002 (signer) with event 1105
-(verifier). The first differing segment is the cause — see
+(verifier). The first difference is the cause — see
 [diagnosing a mismatch](../../dotnet/logging/#diagnosing-a-signature-mismatch).
 
 ## Replacing it

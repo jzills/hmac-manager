@@ -45,6 +45,8 @@ internal class HmacPolicyConfigurationBuilder : HmacPolicyBuilder
         }
 
         UseClockSkew(policy.ClockSkewInSeconds);
+        UseSigningFormat(policy.SigningFormat);
+        UseMinimumSigningFormat(policy.MinimumSigningFormat);
 
         // Add header schemes if provided
         if (policy.Schemes?.Any() ?? false)

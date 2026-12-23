@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -107,7 +108,7 @@ public class HmacManager : IHmacManager
             var (result, outcome) = await VerifyCoreAsync(request);
 
             HmacMetrics.VerificationCompleted(
-                Options.Policy, Options.Scheme?.Name, outcome, Clock.GetElapsedTime(started));
+                Options.Policy, Options.Scheme?.Name, outcome, Clock.GetElapsedTime(started), SigningFormatTag(result));
 
             return result;
         }
@@ -143,6 +144,14 @@ public class HmacManager : IHmacManager
                 Logger, Options.Policy, incomingHmac.DateRequested, Options.MaxAgeInSeconds);
 
             return (ResultFactory.Failure(), HmacMetrics.VerificationOutcome.Expired);
+        }
+
+        if (incomingHmac.SigningFormat < Options.MinimumSigningFormat)
+        {
+            HmacLog.VerificationSigningFormatRefused(
+                Logger, Options.Policy, incomingHmac.SigningFormat, Options.MinimumSigningFormat);
+
+            return (ResultFactory.Failure(), HmacMetrics.VerificationOutcome.SigningFormatRefused);
         }
 
         var hmacVerification = await Factory.CreateAsync(request, incomingHmac);
@@ -191,7 +200,8 @@ public class HmacManager : IHmacManager
         Hmac? hmac;
         try
         {
-            hmac = await Factory.CreateAsync(request, Options.Policy, Options.Scheme);
+            hmac = await Factory.CreateAsync(
+                request, Options.Policy, Options.Scheme, Options.SigningFormat);
             if (hmac is not null)
             {
                 request.Headers.ReplaceHmacHeaders(Options.HeaderBuilder.CreateBuilder(Options, hmac).Build());
@@ -219,6 +229,11 @@ public class HmacManager : IHmacManager
         return ResultFactory.Success(hmac);
     }
 
+    private string? SigningFormatTag(HmacResult result) =>
+        result.Hmac is null ? null
+        : Options.HasCustomSigningContent ? HmacMetrics.CustomSigningFormat
+        : result.Hmac.SigningFormat.ToString(CultureInfo.InvariantCulture);
+
     private void RecordSigningFailure(HttpRequestMessage request)
     {
         HmacLog.SigningFailed(
@@ -240,35 +255,29 @@ public class HmacManager : IHmacManager
     /// </returns>
     private bool TryParseHmac(HttpRequestHeaders headers, out Hmac? value)
     {
+        // Read before the parser, which enumerates every header and so rewrites the ones .NET knows.
+        var hasHeaderValues = headers.TryParseHeaders(
+            Options.Scheme, SigningFormats.Version2, out var headerValues);
+
         var hmacPartial = Options.HeaderParser.CreateParser(headers).Parse(out var signature);
-        if (Options.Scheme is null)
+        var signingFormat = SigningFormats.FromSignature(signature);
+        if (signingFormat == SigningFormats.Version1)
         {
-            value = new Hmac
-            {
-                Policy = hmacPartial.Policy,
-                Scheme = hmacPartial.Scheme,
-                Signature = signature ?? string.Empty,
-                DateRequested = hmacPartial.DateRequested,
-                Nonce = hmacPartial.Nonce,
-                HeaderValues = []
-            };
+            hasHeaderValues = headers.TryParseHeaders(Options.Scheme, signingFormat, out headerValues);
         }
-        else if (headers.TryParseHeaders(Options.Scheme, out var headerValues))
+
+        // Format 2 signs the names, so it is verified against the ones this manager is configured
+        // with rather than the ones the caller sent.
+        value = !hasHeaderValues ? null : new Hmac
         {
-            value = new Hmac
-            {
-                Policy = hmacPartial.Policy,
-                Scheme = hmacPartial.Scheme,
-                Signature = signature ?? string.Empty,
-                DateRequested = hmacPartial.DateRequested,
-                Nonce = hmacPartial.Nonce,
-                HeaderValues = headerValues.ToArray()
-            };
-        }
-        else
-        {
-            value = null;
-        }
+            Policy = signingFormat == SigningFormats.Version2 ? Options.Policy : hmacPartial.Policy,
+            Scheme = signingFormat == SigningFormats.Version2 ? Options.Scheme?.Name : hmacPartial.Scheme,
+            Signature = signature ?? string.Empty,
+            DateRequested = hmacPartial.DateRequested,
+            Nonce = hmacPartial.Nonce,
+            HeaderValues = headerValues,
+            SigningFormat = signingFormat
+        };
 
         return value is not null;
     }

@@ -10,7 +10,7 @@ metadata the verifier needs in order to rebuild the
 
 | Header | Value | Present |
 | --- | --- | --- |
-| `Authorization` | `Hmac <signature>` | always |
+| `Authorization` | `Hmac 2.<signature>` | always |
 | `Hmac-Policy` | the policy name | always |
 | `Hmac-Scheme` | the scheme name | only when a scheme is used |
 | `Hmac-Nonce` | a `Guid` | always |
@@ -19,7 +19,7 @@ metadata the verifier needs in order to rebuild the
 ```http
 GET /orders HTTP/1.1
 Host: api.example.com
-Authorization: Hmac k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=
+Authorization: Hmac 2.k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=
 Hmac-Policy: PaymentsApi
 Hmac-Nonce: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 Hmac-DateRequested: 1723651200000

@@ -100,6 +100,26 @@ public class SigningContentBuilder : ISigningContentBuilder
     }
 
     /// <summary>
+    /// Sets the policy and scheme the request is signed under.
+    /// </summary>
+    /// <param name="policy">The name of the policy.</param>
+    /// <param name="scheme">The name of the scheme, or <c>null</c> if there is none.</param>
+    /// <returns>The <see cref="SigningContentBuilder"/> instance.</returns>
+    internal SigningContentBuilder WithNames(string policy, string? scheme)
+    {
+        Context.Policy = policy;
+        Context.Scheme = scheme;
+        return this;
+    }
+
+    /// <summary>
+    /// Whether an application supplied this builder, so its content has a layout of its own and
+    /// signing formats do not apply to it.
+    /// </summary>
+    internal bool IsCustom =>
+        GetType() != typeof(SigningContentBuilder) && GetType() != typeof(SigningContentBuilderValidated);
+
+    /// <summary>
     /// Creates a new instance of the <see cref="SigningContentBuilder"/>.
     /// </summary>
     /// <returns>A new <see cref="SigningContentBuilder"/> instance.</returns>
@@ -131,32 +151,9 @@ public class SigningContentBuilder : ISigningContentBuilder
             // Method #2 - Throw an exception immediately if the RequestUri.IsAbsoluteUri is false
 
             // This can be configurable during Program.cs, something like RequireAbsoluteUri().
-            if (Context.Request.RequestUri.IsAbsoluteUri)
-            {
-                Builder.Append($":{Context.Request.RequestUri.PathAndQuery}");
-
-                // IdnHost rather than Authority: Authority renders an internationalized
-                // host as the Unicode it was given, while IdnHost is the punycode form --
-                // the one that actually travels in the Host header. The WHATWG URL parser
-                // the TypeScript client uses always applies IDNA, so URL.host is punycode;
-                // signing Authority here disagreed with every request to an IDN host.
-                //
-                // IdnHost also strips the brackets from an IPv6 literal, which Authority
-                // and URL.host both keep -- without re-adding them, "[::1]:8080" would
-                // sign as the ambiguous "::1:8080" and break a case that already worked.
-                var requestUri = Context.Request.RequestUri;
-                var host = requestUri.HostNameType == UriHostNameType.IPv6
-                    ? $"[{requestUri.IdnHost}]"
-                    : requestUri.IdnHost;
-                var authority = requestUri.IsDefaultPort ? host : $"{host}:{requestUri.Port}";
-                Builder.Append($":{authority}");
-            }
-            else
-            {
-                throw new AbsoluteUriException(
-                    "The RequestUri must be absolute when signing requests. " +
-                    "Please ensure the HttpRequestMessage has an absolute URI before signing.");
-            }
+            var requestUri = GetAbsoluteUri(Context.Request.RequestUri);
+            Builder.Append($":{requestUri.PathAndQuery}");
+            Builder.Append($":{GetAuthority(requestUri)}");
         }
 
         Builder.Append($":{Context.DateRequested?.ToUnixTimeMilliseconds()}");
@@ -175,5 +172,30 @@ public class SigningContentBuilder : ISigningContentBuilder
 
         Builder.Append($":{Context.Nonce}");
         return Builder.ToString();
+    }
+
+    private protected static Uri GetAbsoluteUri(Uri? requestUri) =>
+        requestUri is { IsAbsoluteUri: true }
+            ? requestUri
+            : throw new AbsoluteUriException(
+                "The RequestUri must be absolute when signing requests. " +
+                "Please ensure the HttpRequestMessage has an absolute URI before signing.");
+
+    private protected static string GetAuthority(Uri requestUri)
+    {
+        // IdnHost rather than Authority: Authority renders an internationalized
+        // host as the Unicode it was given, while IdnHost is the punycode form --
+        // the one that actually travels in the Host header. The WHATWG URL parser
+        // the TypeScript client uses always applies IDNA, so URL.host is punycode;
+        // signing Authority here disagreed with every request to an IDN host.
+        //
+        // IdnHost also strips the brackets from an IPv6 literal, which Authority
+        // and URL.host both keep -- without re-adding them, "[::1]:8080" would
+        // sign as the ambiguous "::1:8080" and break a case that already worked.
+        var host = requestUri.HostNameType == UriHostNameType.IPv6
+            ? $"[{requestUri.IdnHost}]"
+            : requestUri.IdnHost;
+
+        return requestUri.IsDefaultPort ? host : $"{host}:{requestUri.Port}";
     }
 }

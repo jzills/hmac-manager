@@ -18,6 +18,9 @@ import HashAlgorithm from "../src/hash-algorithm";
 type ParityCase = {
     name: string;
     description: string;
+    signingFormat?: 1 | 2;
+    policy?: string;
+    scheme?: string | null;
     method: string;
     url: string;
     dateRequestedMs: number;
@@ -64,10 +67,11 @@ const compute = (testCase: ParityCase) => {
         testCase.headerValues.map(headerValue => headerValue.name),
         algorithms[testCase.contentHashAlgorithm],
         algorithms[testCase.signatureHashAlgorithm],
-        new SigningContentBuilder()
+        new SigningContentBuilder(),
+        { policy: testCase.policy ?? "", scheme: testCase.scheme ?? null }
     );
 
-    return provider.compute(request, new Date(testCase.dateRequestedMs), testCase.nonce);
+    return provider.compute(request, new Date(testCase.dateRequestedMs), testCase.nonce, testCase.signingFormat ?? 1);
 };
 
 test("the fixture has cases", () => {

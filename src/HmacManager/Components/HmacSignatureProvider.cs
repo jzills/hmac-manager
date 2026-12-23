@@ -26,34 +26,37 @@ public class HmacSignatureProvider : IHmacSignatureProvider
     /// <param name="signingContent">The content to sign.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the computed HMAC signature as a string.</returns>
     /// <exception cref="ArgumentException">Thrown if <paramref name="signingContent"/> is null or whitespace.</exception>
-    public Task<string> ComputeSignatureAsync(string signingContent)
+    public async Task<string> ComputeSignatureAsync(string signingContent)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(signingContent);
         
-        return Options.SignatureHashGenerator.HashAsync(signingContent);
+        return SigningFormats.Label(
+            await Options.SignatureHashGenerator.HashAsync(signingContent), signingContent);
     }
 
     /// <summary>
     /// Computes the signing content for an HTTP request, including headers and content hash if applicable.
     /// </summary>
     /// <param name="request">The HTTP request message.</param>
-    /// <param name="dateRequested">The date and time the request was made.</param>
-    /// <param name="nonce">A unique nonce to include in the signing content.</param>
-    /// <param name="headerValues">Optional collection of header values to include in the signing content.</param>
+    /// <param name="hmac">The date, nonce, names, header values and signing format to compute it from.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the computed signing content as a string.</returns>
     public async Task<string> ComputeSigningContentAsync(
-        HttpRequestMessage request, 
-        DateTimeOffset dateRequested, 
-        Guid nonce,
-        IReadOnlyCollection<HeaderValue>? headerValues = null
+        HttpRequestMessage request,
+        HmacPartial hmac
     )
     {
-        var builder = Options.SigningContentBuilder.CreateBuilder()
+        var builderFactory =
+            hmac.SigningFormat == SigningFormats.Version2 && !Options.SigningContentBuilder.IsCustom
+                ? new SigningContentBuilderVersion2()
+                : Options.SigningContentBuilder;
+
+        var builder = builderFactory.CreateBuilder()
             .WithRequest(request)
             .WithPublicKey(Options.Keys.PublicKey)
-            .WithDateRequested(dateRequested)
-            .WithNonce(nonce)
-            .WithHeaderValues(headerValues ?? []);
+            .WithDateRequested(hmac.DateRequested)
+            .WithNonce(hmac.Nonce)
+            .WithNames(hmac.Policy, hmac.Scheme)
+            .WithHeaderValues(hmac.HeaderValues);
 
         // A body of unknown length (a non-seekable stream) would count as content even when
         // empty, while the verifier measures the zero bytes it receives and hashes nothing.

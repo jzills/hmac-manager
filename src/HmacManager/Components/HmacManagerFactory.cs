@@ -143,7 +143,7 @@ public class HmacManagerFactory : IHmacManagerFactory
     /// <returns>A new <see cref="HmacManager"/> instance.</returns>
     private HmacManager CreateManager(HmacPolicy options, INonceCache cache) =>
         new HmacManager(
-            CreateOptions(options.Name!, options.Nonce.MaxAgeInSeconds, options.ClockSkewInSeconds),
+            CreateOptions(options),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
             CreateResultFactory(options.Name!),
             cache,
@@ -159,12 +159,7 @@ public class HmacManagerFactory : IHmacManagerFactory
     /// <returns>A new <see cref="HmacManager"/> instance.</returns>
     private HmacManager CreateManager(HmacPolicy options, INonceCache cache, string scheme) =>
         new HmacManager(
-            CreateOptions(
-                options.Name!, 
-                options.Nonce.MaxAgeInSeconds, 
-                options.ClockSkewInSeconds,
-                options.Schemes.Get(scheme)
-            ),
+            CreateOptions(options, options.Schemes.Get(scheme)),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
             CreateResultFactory(options.Name!, scheme),
             cache,
@@ -205,22 +200,26 @@ public class HmacManagerFactory : IHmacManagerFactory
         });
 
     /// <summary>
-    /// Creates <see cref="HmacManagerOptions"/> with specified policy, expiration time, clock skew, and optional scheme.
+    /// Creates <see cref="HmacManagerOptions"/> from a policy and optional scheme.
     /// </summary>
-    private HmacManagerOptions CreateOptions(
-        string policy, 
-        int maxAgeInSeconds, 
-        int clockSkewInSeconds,
-        Scheme? scheme = null
-    ) => 
-        new HmacManagerOptions(policy) 
+    private HmacManagerOptions CreateOptions(HmacPolicy policy, Scheme? scheme = null)
+    {
+        // An application's own signing content keeps the layout and the header values it had
+        // before there was a format 2.
+        var isCustom = policy.SigningContentBuilder.IsCustom;
+
+        return new HmacManagerOptions(policy.Name!)
         {
-            MaxAgeInSeconds = maxAgeInSeconds, 
-            ClockSkewInSeconds = clockSkewInSeconds,
+            MaxAgeInSeconds = policy.Nonce.MaxAgeInSeconds,
+            ClockSkewInSeconds = policy.ClockSkewInSeconds,
+            SigningFormat = isCustom ? SigningFormats.Version1 : policy.SigningFormat,
+            MinimumSigningFormat = isCustom ? SigningFormats.Version1 : policy.MinimumSigningFormat,
+            HasCustomSigningContent = isCustom,
             Scheme = scheme,
             HeaderBuilder = HeaderBuilderFactory.Create(),
             HeaderParser = HeaderParserFactory.Create()
         };
+    }
 
     /// <summary>
     /// Creates a <see cref="ContentHashGenerator"/> based on the specified content hash algorithm.

@@ -30,6 +30,16 @@ public class HmacPolicyBuilder
     internal int ClockSkewInSeconds;
 
     /// <summary>
+    /// The signing format requests are signed in.
+    /// </summary>
+    internal int SigningFormat = SigningFormats.Version2;
+
+    /// <summary>
+    /// The oldest signing format accepted when verifying.
+    /// </summary>
+    internal int MinimumSigningFormat = SigningFormats.Version1;
+
+    /// <summary>
     /// Holds a collection of header schemes used in the HMAC authentication process.
     /// </summary>
     internal readonly SchemeCollection Schemes = new();
@@ -139,6 +149,37 @@ public class HmacPolicyBuilder
     }
 
     /// <summary>
+    /// Signs requests in the specified format. Use 1 while the verifier is older than v3.0.0, which
+    /// does not know format 2, the default.
+    /// </summary>
+    /// <param name="signingFormat">The signing format, 1 or 2.</param>
+    /// <returns>A <see cref="HmacPolicyBuilder"/> that can be used to further configure a policy.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="signingFormat"/> is not 1 or 2.</exception>
+    public HmacPolicyBuilder UseSigningFormat(int signingFormat)
+    {
+        SigningFormat = ThrowIfNotSupported(signingFormat, nameof(signingFormat));
+        return this;
+    }
+
+    /// <summary>
+    /// Refuses requests signed in a format older than the specified one. Use 2 once every signer
+    /// uses format 2. By default, both formats are accepted.
+    /// </summary>
+    /// <param name="signingFormat">The oldest signing format to accept, 1 or 2.</param>
+    /// <returns>A <see cref="HmacPolicyBuilder"/> that can be used to further configure a policy.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="signingFormat"/> is not 1 or 2.</exception>
+    public HmacPolicyBuilder UseMinimumSigningFormat(int signingFormat)
+    {
+        MinimumSigningFormat = ThrowIfNotSupported(signingFormat, nameof(signingFormat));
+        return this;
+    }
+
+    private static int ThrowIfNotSupported(int signingFormat, string paramName) =>
+        SigningFormats.IsSupported(signingFormat)
+            ? signingFormat
+            : throw new ArgumentOutOfRangeException(paramName, signingFormat, "The signing format must be 1 or 2.");
+
+    /// <summary>
     /// Defines the configuration for creating signing content for an <see cref="Hmac"/>.
     /// </summary>
     /// <param name="signingContentAccessor"></param>
@@ -181,6 +222,8 @@ public class HmacPolicyBuilder
             Keys = Keys,
             Nonce = Nonce,
             ClockSkewInSeconds = ClockSkewInSeconds,
+            SigningFormat = SigningFormat,
+            MinimumSigningFormat = MinimumSigningFormat,
             Schemes = Schemes,
             SigningContentBuilder = SigningContentBuilder
         };

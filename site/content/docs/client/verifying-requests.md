@@ -57,6 +57,7 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 | `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE`, a target or `Host` that does not form a URL, no `Host` at all, or a body on a GET or HEAD. |
 | `headers-missing` | A header needed to verify was not sent — including a header a scheme covers. |
 | `headers-malformed` | A header was sent but is unusable: a non-`Hmac` `Authorization`, a nonce that is not a UUID, a date that is not an integer. |
+| `signing-format-refused` | The request is signed in a [format](../../concepts/signing-content/#moving-to-format-2) older than the policy's `minimumSigningFormat`. |
 | `policy-not-found` | The request names a policy, or a scheme within one, that is not registered. |
 | `expired` | Outside the validity window — too old, or dated in the future. |
 | `replayed` | This nonce has already been used. |

@@ -60,7 +60,7 @@ public class Test_HmacManager_BodyBytes
 
         var result = await Create().SignAsync(Request(body, contentType));
 
-        Assert.That(result.Hmac!.SigningContent, Does.Contain($":{Convert.ToBase64String(SHA256.HashData(body))}:"));
+        Assert.That(result.Hmac!.SigningContent, Does.EndWith($"\n{Convert.ToBase64String(SHA256.HashData(body))}"));
     }
 
     [TestCase(ContentHashAlgorithm.SHA1)]

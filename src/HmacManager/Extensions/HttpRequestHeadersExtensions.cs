@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using HmacManager.Components;
 using HmacManager.Headers;
 using HmacManager.Mvc;
 using HmacManager.Schemes;
@@ -44,11 +45,13 @@ internal static class HttpRequestHeadersExtensions
     /// </summary>
     /// <param name="headers">The <see cref="HttpRequestHeaders"/> to be parsed.</param>
     /// <param name="scheme">The <see cref="Scheme"/> used to define which headers to look for.</param>
+    /// <param name="signingFormat">The signing format the values are read for.</param>
     /// <param name="headerValues">The parsed <see cref="IReadOnlyCollection{HeaderValue}"/> containing the header values, if successful.</param>
     /// <returns><c>true</c> if the headers were successfully parsed according to the scheme; otherwise, <c>false</c>.</returns>
     internal static bool TryParseHeaders(
         this HttpRequestHeaders headers,
         Scheme? scheme,
+        int signingFormat,
         out IReadOnlyCollection<HeaderValue> headerValues
     )
     {
@@ -63,17 +66,10 @@ internal static class HttpRequestHeadersExtensions
             var schemeHeaderValues = new List<HeaderValue>(schemeHeaders.Count);
             foreach (var schemeHeader in schemeHeaders)
             {
-#pragma warning disable CS8604
-                if (headers.TryGetValues(schemeHeader.Name, out var values))
-#pragma warning restore CS8604
+                if (headers.TryGetSignedValue(schemeHeader.Name!, signingFormat, out var schemeHeaderValue))
                 {
-                    // Trimmed so this agrees with a Fetch Headers value, which the
-                    // Headers class normalizes on the way in per specification. Without
-                    // this, a value signed with surrounding whitespace here would not
-                    // match what a compliant parser on the other end reconstructs.
-                    var schemeHeaderValue = values.First().Trim();
                     schemeHeaderValues.Add(new HeaderValue(
-                        schemeHeader.Name,
+                        schemeHeader.Name!,
                         schemeHeader.ClaimType,
                         schemeHeaderValue
                     ));
@@ -88,5 +84,34 @@ internal static class HttpRequestHeadersExtensions
             headerValues = schemeHeaderValues.AsReadOnly();
             return true;
         }
+    }
+
+    /// <summary>
+    /// Reads the value of a header a scheme signs, trimmed so that it agrees with a Fetch
+    /// <c>Headers</c> value, which is normalized on the way in per specification.
+    /// </summary>
+    /// <remarks>
+    /// Format 1 signs only the first value of a header sent more than once. Format 2 signs all of
+    /// them, as they are sent, so one added on the way is noticed. They are read without parsing,
+    /// which would rewrite the value of a header .NET knows.
+    /// </remarks>
+    private static bool TryGetSignedValue(
+        this HttpRequestHeaders headers, string name, int signingFormat, out string? value)
+    {
+        value = null;
+
+        if (signingFormat == SigningFormats.Version1)
+        {
+            if (headers.TryGetValues(name, out var values))
+            {
+                value = values.First().Trim();
+            }
+        }
+        else if (headers.NonValidated.TryGetValues(name, out var values))
+        {
+            value = values.ToString().Trim(' ', '\t');
+        }
+
+        return value is not null;
     }
 }

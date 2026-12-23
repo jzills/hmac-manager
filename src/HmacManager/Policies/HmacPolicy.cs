@@ -52,6 +52,19 @@ public class HmacPolicy
     public int ClockSkewInSeconds { get; set; }
 
     /// <summary>
+    /// The signing format requests are signed in. Set it to 1 for a verifier older than v3.0.0,
+    /// which does not know format 2.
+    /// </summary>
+    /// <value>Defaults to 2. It has no effect when the policy builds its own signing content.</value>
+    public int SigningFormat { get; set; } = SigningFormats.Version2;
+
+    /// <summary>
+    /// The oldest signing format accepted when verifying. Set it to 2 once every signer uses format 2.
+    /// </summary>
+    /// <value>Defaults to 1. It has no effect when the policy builds its own signing content.</value>
+    public int MinimumSigningFormat { get; set; } = SigningFormats.Version1;
+
+    /// <summary>
     /// A collection of <see cref="Scheme"/> objects for this policy.
     /// </summary>
     public SchemeCollection Schemes { get; set; } = new();

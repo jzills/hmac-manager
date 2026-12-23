@@ -50,7 +50,6 @@ public class Test_HmacAuthorizationHandler_OnAuthorizationAsync : TestServiceCol
         var signingResult = await hmacManager!.SignAsync(request);
         FilterContext.HttpContext.Request.ConfigureFor(uri, HttpMethod.Get);
         FilterContext.HttpContext.Request.AddHmacHeaders(signingResult);
-        FilterContext.HttpContext.Request.Headers.Append("Scheme_Header_1", "Scheme_Header_Value_1");
 
         await hmacAuthorizationFilter.OnAuthorizationAsync(FilterContext);
 

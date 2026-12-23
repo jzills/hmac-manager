@@ -36,7 +36,7 @@ public class Test_HmacManager_VerifyAsync_NonceExpiry
             Elapsed = elapsed;
         }
 
-        public Task<Hmac> CreateAsync(HttpRequestMessage request, string policy, Scheme? scheme = null) =>
+        public Task<Hmac> CreateAsync(HttpRequestMessage request, string policy, Scheme? scheme = null, int signingFormat = 2) =>
             Inner.CreateAsync(request, new HmacPartial { Policy = policy, DateRequested = DateRequested });
 
         public async Task<Hmac> CreateAsync(HttpRequestMessage request, HmacPartial? hmac)

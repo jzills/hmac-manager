@@ -608,6 +608,62 @@
     {
       "id": 10,
       "type": "timeseries",
+      "title": "Verified by signing format",
+      "description": "Once a policy has no requests in format 1, set its minimum signing format to 2.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (hmac_manager_signing_format, hmac_manager_policy) (rate(hmac_manager_verifications_total{job=~\"$job\",hmac_manager_outcome=\"verified\",hmac_manager_policy=~\"$policy\"}[$__rate_interval]))",
+          "legendFormat": "format {{hmac_manager_signing_format}} \u00b7 {{hmac_manager_policy}}",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
       "title": "ext-authz HTTP latency",
       "description": "The whole ext-authz check as ASP.NET Core saw it, body buffering included: what the gateway or waypoint waits on for every request.",
       "datasource": {
@@ -682,7 +738,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "type": "timeseries",
       "title": "ext-authz responses",
       "description": "200 allows, 403 denies. A 5xx is the check itself failing, which the mesh handles according to its failure-mode setting.",

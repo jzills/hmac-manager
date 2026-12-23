@@ -29,6 +29,9 @@ type HmacVerificationFailureReason =
     /** The signature is outside its validity window — too old, or dated in the future. */
     | "expired"
 
+    /** The request is signed in a format older than the policy's `minimumSigningFormat`. */
+    | "signing-format-refused"
+
     /** This nonce has already been used. The request is a replay. */
     | "replayed"
 

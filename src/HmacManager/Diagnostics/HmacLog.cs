@@ -158,6 +158,16 @@ internal static partial class HmacLog
     public static partial void VerificationSignatureMismatchDetail(
         ILogger logger, string policy, string? computedSignature, string? signingContent, string? presentedSignature);
 
+    /// <summary>
+    /// Records that a request was signed in a format older than the policy accepts.
+    /// </summary>
+    [LoggerMessage(
+        EventId = 1106,
+        Level = LogLevel.Warning,
+        Message = "Rejected a request for policy \"{Policy}\": it uses signing format {SigningFormat}, and the policy accepts {MinimumSigningFormat} or later. Upgrade the caller, or lower MinimumSigningFormat until it is upgraded.")]
+    public static partial void VerificationSigningFormatRefused(
+        ILogger logger, string policy, int signingFormat, int minimumSigningFormat);
+
     // ---------------------------------------------------------------------------------------------
     // Policies and configuration — 1200–1299
     // ---------------------------------------------------------------------------------------------

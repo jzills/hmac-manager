@@ -52,6 +52,7 @@ internal static class HmacMetrics
         public const string Policy = "hmac_manager.policy";
         public const string Scheme = "hmac_manager.scheme";
         public const string Outcome = "hmac_manager.outcome";
+        public const string SigningFormat = "hmac_manager.signing_format";
     }
 
     /// <summary>
@@ -91,6 +92,9 @@ internal static class HmacMetrics
         /// <summary>Outside the policy's <c>MaxAgeInSeconds</c> window.</summary>
         public const string Expired = "expired";
 
+        /// <summary>Signed in a format older than the policy's <c>MinimumSigningFormat</c>.</summary>
+        public const string SigningFormatRefused = "signing_format_refused";
+
         /// <summary>The recomputed signature differs. A forgery, a wrong key, or a client bug.</summary>
         public const string SignatureMismatch = "signature_mismatch";
 
@@ -100,6 +104,12 @@ internal static class HmacMetrics
         /// <summary>Verification threw — a nonce cache fault, typically. The request was refused.</summary>
         public const string Error = "error";
     }
+
+    /// <summary>
+    /// The <see cref="Tags.SigningFormat"/> of a policy that builds its own signing content. The
+    /// others are the format numbers.
+    /// </summary>
+    internal const string CustomSigningFormat = "custom";
 
     /// <summary>Every value <see cref="Tags.Outcome"/> takes on a signing.</summary>
     internal static class SigningOutcome
@@ -146,13 +156,20 @@ internal static class HmacMetrics
     /// <summary>
     /// Records a verification that reached a policy's <see cref="Components.HmacManager"/>, with how
     /// long it took. <paramref name="policy"/> and <paramref name="scheme"/> are the manager's own,
-    /// so they are configured names, never a caller's.
+    /// so they are configured names, never a caller's. <paramref name="signingFormat"/> is given only
+    /// for a request that verified, and is counted but not timed.
     /// </summary>
-    public static void VerificationCompleted(string policy, string? scheme, string outcome, TimeSpan duration)
+    public static void VerificationCompleted(string policy, string? scheme, string outcome, TimeSpan duration, string? signingFormat = null)
     {
         var tags = PolicyTags(policy, scheme, outcome);
-        Verifications.Add(1, tags);
         VerificationDuration.Record(duration.TotalSeconds, tags);
+
+        if (signingFormat is not null)
+        {
+            tags.Add(Tags.SigningFormat, signingFormat);
+        }
+
+        Verifications.Add(1, tags);
     }
 
     /// <summary>

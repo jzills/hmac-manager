@@ -18,6 +18,7 @@ import BadHeaderFormatError from "./exceptions/bad-header-format-error";
 import MissingHeaderError from "./exceptions/missing-header-error";
 import { timingSafeEqual } from "./utilities/hmac-utilities";
 import { getClockSkewInSeconds } from "./utilities/clock-skew";
+import { getSignatureFormat, getSigningFormats, SigningFormat } from "./utilities/signing-format";
 import { getUnusableReason } from "./node/unusable-requests";
 
 /**
@@ -81,6 +82,12 @@ export default class HmacManager {
      */
     private readonly clockSkewInSeconds: number;
 
+    /** The format `sign` uses. */
+    private readonly signingFormat: SigningFormat;
+
+    /** The oldest format `verify` accepts. */
+    private readonly minimumSigningFormat: SigningFormat;
+
     /**
      * Constructs an HmacManager instance.
      * @param policy - The policy defining the public and private keys for HMAC signing.
@@ -102,6 +109,11 @@ export default class HmacManager {
         this.headerBuilder = headerBuilder;
         this.maxAgeInSeconds = policy.maxAgeInSeconds ?? DefaultMaxAgeInSeconds;
         this.clockSkewInSeconds = getClockSkewInSeconds(policy);
+
+        // Formats describe the library's own layouts, so they do not apply to a policy's own.
+        const { signingFormat, minimumSigningFormat } = getSigningFormats(policy);
+        this.signingFormat = signingFormat;
+        this.minimumSigningFormat = policy.signingContentAccessor ? 1 : minimumSigningFormat;
         this.headerParserFactory = verification.headerParserFactory ??
             new HmacHeaderParserFactory(false);
         this.nonceStore = verification.nonceStore ?? new MemoryNonceStore();
@@ -116,7 +128,8 @@ export default class HmacManager {
             this.scheme?.headers ?? [],
             this.policy.contentHashAlgorithm,
             this.policy.signatureHashAlgorithm,
-            signingContentBuilder
+            signingContentBuilder,
+            { policy: this.policy.name, scheme: this.scheme?.name ?? null }
         );
 
         this.resultFactory = new HmacResultFactory();
@@ -144,7 +157,8 @@ export default class HmacManager {
                 nonce,
                 signingContent,
                 signature,
-                signedHeaders: this.scheme?.headers ?? null
+                signedHeaders: this.scheme?.headers ?? null,
+                ...this.describeFormat(this.signingFormat)
             };
             
             this.addHeaders(request.headers, hmac);
@@ -192,7 +206,7 @@ export default class HmacManager {
 
         // A manager resolved by name from these same headers agrees by construction, so
         // this only ever catches a manager the caller picked themselves. It is worth
-        // catching: the policy name is not part of the signing content, so two policies
+        // catching: format 1 does not sign the policy name, so two policies
         // sharing a key pair would otherwise verify each other's requests, and the
         // scheme name not matching means the signature covered a different set of
         // headers than this manager is about to check.
@@ -204,6 +218,11 @@ export default class HmacManager {
             return this.verificationResultFactory.failure("expired");
         }
 
+        const incomingFormat = getSignatureFormat(incoming.signature);
+        if (incomingFormat < this.minimumSigningFormat) {
+            return this.verificationResultFactory.failure("signing-format-refused");
+        }
+
         let computed;
         try {
             // The caller's date and nonce, this policy's keys. Recomputing with the
@@ -211,7 +230,8 @@ export default class HmacManager {
             // the private key can make them produce this signature.
             computed = await this.signatureProvider.compute(request,
                 incoming.dateRequested,
-                incoming.nonce
+                incoming.nonce,
+                incomingFormat
             );
         } catch (error: unknown) {
             // A scheme header the signature covers but the request does not carry throws
@@ -241,7 +261,8 @@ export default class HmacManager {
             nonce: incoming.nonce,
             signingContent: computed.signingContent,
             signature: computed.signature,
-            signedHeaders: this.scheme?.headers ?? null
+            signedHeaders: this.scheme?.headers ?? null,
+            ...this.describeFormat(incomingFormat)
         };
 
         return this.verificationResultFactory.success(hmac, this.getSchemeHeaderValues(request));
@@ -259,6 +280,12 @@ export default class HmacManager {
         const elapsed = Date.now() - dateRequested.getTime();
         return elapsed >= -this.clockSkewInSeconds * 1000 && elapsed < this.maxAgeInSeconds * 1000;
     }
+
+    /**
+     * The format to report on a result, which a policy's own signing content does not have.
+     */
+    private describeFormat = (signingFormat: SigningFormat): { signingFormat?: SigningFormat } =>
+        this.policy.signingContentAccessor ? {} : { signingFormat };
 
     /**
      * Collects the scheme header values the signature covered, by name.
@@ -280,7 +307,8 @@ export default class HmacManager {
         const nonce = crypto.randomUUID();
         const { signingContent, signature } = await this.signatureProvider.compute(request,
             dateRequested,
-            nonce
+            nonce,
+            this.signingFormat
         );
 
         return { dateRequested, nonce, signingContent, signature };
