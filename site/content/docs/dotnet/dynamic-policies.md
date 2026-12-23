@@ -20,6 +20,20 @@ public class PolicyAdmin(IHmacPolicyCollection policies)
 }
 ```
 
+Adding a policy whose name already exists throws an `ArgumentException`, so a
+rotated key cannot be dropped without you noticing.
+To replace a policy, remove it and then add its replacement:
+
+```csharp
+policies.Remove(policy.Name!);
+policies.Add(policy);
+```
+
+A request for that policy that arrives between the two calls is refused.
+
+The same check applies at startup: two policies with one name, or two schemes
+with one name in a policy, fail when they are registered.
+
 {{% hm-note kind="warn" %}}
 This is in-memory only. Changes do not survive a restart and do not propagate
 to other instances — each process has its own singleton. If you need either,
