@@ -68,6 +68,10 @@ public class Test_SigningContentParity
         {
             request.Content = new StringContent(testCase.Body, Encoding.UTF8);
         }
+        else if (testCase.BodyBase64 is not null)
+        {
+            request.Content = new ByteArrayContent(Convert.FromBase64String(testCase.BodyBase64));
+        }
 
         foreach (var headerValue in testCase.HeaderValues)
         {
@@ -122,6 +126,7 @@ public class Test_SigningContentParity
         public string ContentHashAlgorithm { get; set; } = string.Empty;
         public string SignatureHashAlgorithm { get; set; } = string.Empty;
         public string? Body { get; set; }
+        public string? BodyBase64 { get; set; }
         public List<ParityHeaderValue> HeaderValues { get; set; } = [];
         public string SigningContent { get; set; } = string.Empty;
         public string Signature { get; set; } = string.Empty;
