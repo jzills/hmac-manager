@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using HmacManager.Headers;
+using HmacManager.Mvc;
 using HmacManager.Schemes;
 
 namespace HmacManager.Extensions;
@@ -10,12 +11,26 @@ namespace HmacManager.Extensions;
 internal static class HttpRequestHeadersExtensions
 {
     /// <summary>
-    /// Adds a collection of headers to the <see cref="HttpRequestHeaders"/>.
+    /// Adds the headers of a signature, in place of those of an earlier one. A request is signed
+    /// again when a handler outside the signing one retries it.
     /// </summary>
     /// <param name="source">The <see cref="HttpRequestHeaders"/> to which the headers will be added.</param>
     /// <param name="headers">The collection of <see cref="HeaderValue"/> to be added to the headers.</param>
-    internal static void AddRange(this HttpRequestHeaders source, IReadOnlyCollection<HeaderValue> headers)
+    internal static void ReplaceHmacHeaders(this HttpRequestHeaders source, IReadOnlyCollection<HeaderValue> headers)
     {
+        // Another scheme's credentials are not ours to drop, so adding to them still throws.
+        if (source.Authorization?.Scheme == HmacAuthenticationDefaults.AuthenticationScheme)
+        {
+            source.Authorization = null;
+        }
+
+        // All of them, whichever the new signature uses: one left behind would contradict it.
+        source.Remove(HmacAuthenticationDefaults.Headers.Policy);
+        source.Remove(HmacAuthenticationDefaults.Headers.Scheme);
+        source.Remove(HmacAuthenticationDefaults.Headers.Nonce);
+        source.Remove(HmacAuthenticationDefaults.Headers.DateRequested);
+        source.Remove(HmacAuthenticationDefaults.Headers.Options);
+
         foreach (var header in headers)
         {
 #pragma warning disable CS8604
