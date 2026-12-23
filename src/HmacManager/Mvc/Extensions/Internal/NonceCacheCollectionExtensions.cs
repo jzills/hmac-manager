@@ -2,7 +2,6 @@ using HmacManager.Caching;
 using HmacManager.Caching.Distributed;
 using HmacManager.Caching.Memory;
 using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HmacManager.Mvc.Extensions.Internal;
@@ -65,7 +64,7 @@ internal static class NonceCacheCollectionExtensions
     /// Adds a default memory cache to the <see cref="NonceCacheCollection"/>.
     /// </summary>
     /// <param name="source">The <see cref="NonceCacheCollection"/> to add the memory cache to.</param>
-    /// <param name="serviceProvider">The <see cref="IServiceProvider"/> used to retrieve the <see cref="IMemoryCache"/> service.</param>
+    /// <param name="serviceProvider">The <see cref="IServiceProvider"/> used to retrieve the <see cref="NonceMemoryStore"/>.</param>
     /// <returns>The <see cref="NonceCacheCollection"/> with the added memory cache.</returns>
     private static NonceCacheCollection AddDefaultMemoryCache(
         this NonceCacheCollection source, 
@@ -73,7 +72,7 @@ internal static class NonceCacheCollectionExtensions
     )
     {
         var cache = new NonceMemoryCache(
-            serviceProvider.GetRequiredService<IMemoryCache>(), 
+            serviceProvider.GetRequiredService<NonceMemoryStore>().Cache, 
             DefaultOptionsAccessor(NonceCacheType.Memory)
         );
 
