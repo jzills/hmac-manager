@@ -44,7 +44,7 @@ public class HmacDelegatingHandler : DelegatingHandler
     protected override HttpResponseMessage Send(
         HttpRequestMessage request, 
         CancellationToken cancellationToken
-    ) => SendAsync(request, cancellationToken).Result;
+    ) => SendAsync(request, cancellationToken).GetAwaiter().GetResult(); // .Result would wrap every failure in an AggregateException.
 
     /// <summary>
     /// Asynchronously sends the HTTP request, signing it before sending.
@@ -60,7 +60,18 @@ public class HmacDelegatingHandler : DelegatingHandler
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var signingResult = await _hmacManager.SignAsync(request);
+        HmacResult signingResult;
+        try
+        {
+            signingResult = await _hmacManager.SignAsync(request);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            HmacLog.OutboundRequestNotSent(_logger, request.Method, request.RequestUri);
+
+            throw new HmacSigningException(new HmacResult(isSuccess: false, hmac: null), e);
+        }
+
         if (signingResult.IsSuccess)
         {
             return await base.SendAsync(request, cancellationToken);
