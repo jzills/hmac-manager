@@ -188,19 +188,28 @@ public class HmacManager : IHmacManager
     /// <inheritdoc/>
     public async Task<HmacResult> SignAsync(HttpRequestMessage request)
     {
-        var hmac = await Factory.CreateAsync(request, Options.Policy, Options.Scheme);
-        if (hmac is null)
+        Hmac? hmac;
+        try
         {
-            HmacLog.SigningFailed(
-                Logger, request.Method, request.RequestUri, Options.Policy, Options.Scheme?.Name);
-            HmacMetrics.SigningCompleted(
-                Options.Policy, Options.Scheme?.Name, HmacMetrics.SigningOutcome.Failed);
-
-            return ResultFactory.Failure();
+            hmac = await Factory.CreateAsync(request, Options.Policy, Options.Scheme);
+            if (hmac is not null)
+            {
+                request.Headers.ReplaceHmacHeaders(Options.HeaderBuilder.CreateBuilder(Options, hmac).Build());
+            }
+        }
+        catch
+        {
+            // The cause goes to the caller and not to the log: its message can contain the signing
+            // content, which is only ever logged at Trace.
+            RecordSigningFailure(request);
+            throw;
         }
 
-        var headers = Options.HeaderBuilder.CreateBuilder(Options, hmac).Build();
-        request.Headers.AddRange(headers);
+        if (hmac is null)
+        {
+            RecordSigningFailure(request);
+            return ResultFactory.Failure();
+        }
 
         HmacLog.RequestSigned(
             Logger, request.Method, request.RequestUri, Options.Policy, Options.Scheme?.Name, hmac.Nonce);
@@ -208,6 +217,14 @@ public class HmacManager : IHmacManager
         HmacMetrics.SigningCompleted(Options.Policy, Options.Scheme?.Name, HmacMetrics.SigningOutcome.Signed);
 
         return ResultFactory.Success(hmac);
+    }
+
+    private void RecordSigningFailure(HttpRequestMessage request)
+    {
+        HmacLog.SigningFailed(
+            Logger, request.Method, request.RequestUri, Options.Policy, Options.Scheme?.Name);
+        HmacMetrics.SigningCompleted(
+            Options.Policy, Options.Scheme?.Name, HmacMetrics.SigningOutcome.Failed);
     }
 
     /// <summary>

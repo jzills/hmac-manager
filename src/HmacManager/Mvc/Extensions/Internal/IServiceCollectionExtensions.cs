@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using HmacManager.Caching;
+using HmacManager.Caching.Memory;
 using HmacManager.Common;
 using HmacManager.Components;
 using HmacManager.Policies;
@@ -87,7 +88,9 @@ internal static class IServiceCollectionExtensions
     /// <returns>The <see cref="IServiceCollection"/> with the added cache services.</returns>
     internal static IServiceCollection AddCacheCollection(this IServiceCollection services)
     {
+        // Not used for nonces, but applications may have come to rely on it being registered.
         services.TryAddSingleton<IMemoryCache, MemoryCache>();
+        services.TryAddSingleton<NonceMemoryStore>();
         services.TryAddSingleton<IDistributedCache, MemoryDistributedCache>();
 
         return services.AddScoped<IComponentCollection<INonceCache>, NonceCacheCollection>(CacheCollectionFactory);

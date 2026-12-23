@@ -1,3 +1,4 @@
+import { HmacAuthenticationDefaults } from "./hmac-authentication-defaults";
 import HmacHeaderBuilder from "./builders/hmac-header-builder";
 import HmacResultFactory from "./components/hmac-result-factory";
 import HmacSignatureProvider from "./components/hmac-signature-provider";
@@ -280,7 +281,8 @@ export default class HmacManager {
     }
 
     /**
-     * Adds the required HMAC headers to an HTTP request.
+     * Adds the required HMAC headers to an HTTP request, in place of those of an earlier
+     * signature. A request is signed again when it is retried.
      * @param headers - The headers of the HTTP request.
      * @param hmac - The HMAC object containing the signature data.
      */
@@ -292,6 +294,17 @@ export default class HmacManager {
             .withNonce(hmac.nonce)
             .withDateRequested(hmac.dateRequested);
         
+        // Another scheme's credentials are not ours to drop.
+        const { Headers: names, AuthenticationScheme } = HmacAuthenticationDefaults;
+        if (headers.get(names.Authorization)?.startsWith(`${AuthenticationScheme} `)) {
+            headers.delete(names.Authorization);
+        }
+
+        // All of them, whichever the new signature uses: one left behind would contradict it.
+        for (const name of [names.Policy, names.Scheme, names.Nonce, names.DateRequested, names.Options]) {
+            headers.delete(name);
+        }
+
         const hmacHeaders = builder.build();
         for (const [name, value] of Object.entries(hmacHeaders)) {
             headers.append(name, value as string);

@@ -30,6 +30,8 @@ builder.Services
     })
     .AddController<HmacPolicyController, V1HmacPolicy>();
 
+builder.Services.AddHostedService<SecretRecheckService>();
+
 var host = builder.Build();
 
 // Not ILogger<Program>: top-level statements compile Program into the global namespace, so that
