@@ -321,7 +321,7 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;request-malformed&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, no &lt;code&gt;Host&lt;/code&gt; at all, or a body on a GET or HEAD.&lt;/td&gt;
+&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, no &lt;code&gt;Host&lt;/code&gt; at all, a body on a GET or HEAD, or a body that was not passed as its raw bytes.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;headers-missing&lt;/code&gt;&lt;/td&gt;
@@ -353,7 +353,7 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;verification-error&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;Computing the signature threw. A fault on this side, not a rejected caller.&lt;/td&gt;
+&lt;td&gt;Computing the signature or claiming the nonce threw, for example because the nonce store cannot be reached. A fault on this side, not a rejected caller.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
@@ -532,7 +532,8 @@ data-copied-label="Copied!"
 The adapter does not throw for them, so your middleware needs no &lt;code&gt;try&lt;/code&gt; block:
 &lt;code&gt;verify&lt;/code&gt; rejects them with &lt;code&gt;request-malformed&lt;/code&gt;, and &lt;code&gt;result.error&lt;/code&gt; says why.&lt;/p&gt;
 &lt;p&gt;A GET or HEAD with a body is rejected the same way, because the signature
-cannot be checked against the body.&lt;/p&gt;
+cannot be checked against the body.
+So is a request whose body you did not pass, or passed in its parsed form.&lt;/p&gt;
 &lt;h2&gt;Scheme header values become claims&lt;span class="hx:absolute hx:-mt-20" id="scheme-header-values-become-claims"&gt;&lt;/span&gt;
 &lt;a href="#scheme-header-values-become-claims" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;A &lt;a href="../schemes/"&gt;scheme&lt;/a&gt; folds named header values into the signature, so they
 cannot be altered in transit. On success they come back by name:&lt;/p&gt;
@@ -1006,6 +1007,7 @@ data-copied-label="Copied!"
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;headers-malformed&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;policy-not-found&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;expired&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;signing-format-refused&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;replayed&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;signature-mismatch&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;verification-error&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
@@ -1095,6 +1097,7 @@ Fastify or raw &lt;code&gt;node:http&lt;/code&gt;. Runtimes with a native &lt;co
 &lt;p&gt;Pass &lt;code&gt;body&lt;/code&gt; for any request that has one — the content hash is over the raw
 bytes, and a re-serialised parsed body does not reproduce them. See
 &lt;a href="../verifying-requests/#node-express-and-friends"&gt;Node, Express and friends&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;HTTP/2 requests from Node&amp;rsquo;s compatibility API work the same way.&lt;/p&gt;
 &lt;p&gt;A request that cannot be verified does not throw.
 It comes back as a stand-in that &lt;code&gt;verify&lt;/code&gt; rejects with &lt;code&gt;request-malformed&lt;/code&gt;.
 A &lt;code&gt;baseUrl&lt;/code&gt; that is not a URL does throw.&lt;/p&gt;
@@ -1107,7 +1110,8 @@ A &lt;code&gt;baseUrl&lt;/code&gt; that is not a URL does throw.&lt;/p&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;nonce&lt;/span&gt;: &lt;span class="kt"&gt;string&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingContent&lt;/span&gt;: &lt;span class="kt"&gt;string&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signature&lt;/span&gt;: &lt;span class="kt"&gt;string&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signedHeaders&lt;/span&gt;: &lt;span class="kt"&gt;string&lt;/span&gt;&lt;span class="p"&gt;[]&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="kc"&gt;null&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signingFormat?&lt;/span&gt;: &lt;span class="kt"&gt;1&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// absent with a signingContentAccessor
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nx"&gt;signedHeaders&lt;/span&gt;: &lt;span class="kt"&gt;string&lt;/span&gt;&lt;span class="p"&gt;[]&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="kc"&gt;null&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;};&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
 &lt;button
 class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
