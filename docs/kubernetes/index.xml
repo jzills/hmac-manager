@@ -461,6 +461,11 @@ data-copied-label="Copied!"
 &lt;td&gt;Integer, minimum 1&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;clockSkewInSeconds&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;no&lt;/td&gt;
+&lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds; minimum 0, default 0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;with a scheme&lt;/td&gt;
 &lt;td&gt;Scheme name, unique within the policy&lt;/td&gt;
@@ -478,6 +483,26 @@ data-copied-label="Copied!"
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;p&gt;The resource is namespaced, with the short name &lt;code&gt;hmacpol&lt;/code&gt;.&lt;/p&gt;
+&lt;div class="hm-note hm-note--warn"&gt;
+&lt;p&gt;Helm installs the CRD with the chart but never upgrades it.
+On a cluster whose CRD predates &lt;code&gt;clockSkewInSeconds&lt;/code&gt;, the API server drops the field, so the setting has no effect.
+Update the repository and apply the new chart&amp;rsquo;s CRD before using it:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;helm repo update
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;helm show crds zills/hmac-manager &lt;span class="p"&gt;|&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; kubectl apply --server-side --force-conflicts -f -&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copy code"
+aria-label="Copy code"
+data-copied-label="Copied!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
 &lt;h2&gt;Status&lt;span class="hx:absolute hx:-mt-20" id="status"&gt;&lt;/span&gt;
 &lt;a href="#status" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The operator writes back a &lt;code&gt;status&lt;/code&gt; saying whether the policy was accepted, so
 a bad policy reports itself rather than failing silently at request time.&lt;/p&gt;
@@ -786,9 +811,10 @@ the window, so it should not be world-writable.&lt;/p&gt;
 &lt;h2&gt;Sizing the window&lt;span class="hx:absolute hx:-mt-20" id="sizing-the-window"&gt;&lt;/span&gt;
 &lt;a href="#sizing-the-window" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;nonce.maxAgeInSeconds&lt;/code&gt; on each policy is both the freshness window and how
 long each nonce is held. The chart defaults to 60 seconds. Longer windows
-tolerate more clock skew and hold more entries; shorter ones reject legitimate
-requests when clocks drift. See
-&lt;a href="../../concepts/nonce-and-replay/"&gt;nonce and replay&lt;/a&gt;.&lt;/p&gt;</description></item><item><title>Metrics and the Grafana dashboard</title><link>https://j.zills.io/hmac-manager/docs/kubernetes/metrics/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/kubernetes/metrics/</guid><description>
+tolerate clients whose clocks run further behind and hold more entries; shorter
+ones reject legitimate requests when clocks drift. A client whose clock runs
+ahead needs &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;&lt;code&gt;clockSkewInSeconds&lt;/code&gt;&lt;/a&gt;
+instead.&lt;/p&gt;</description></item><item><title>Metrics and the Grafana dashboard</title><link>https://j.zills.io/hmac-manager/docs/kubernetes/metrics/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/kubernetes/metrics/</guid><description>
 &lt;p&gt;The ext-authz service can serve Prometheus metrics: every verification by
 outcome and policy, verification latency, and ASP.NET Core&amp;rsquo;s own request
 metrics for the check as a whole. The chart can also add a &lt;code&gt;ServiceMonitor&lt;/code&gt;

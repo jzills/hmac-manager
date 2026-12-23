@@ -574,6 +574,11 @@ data-copied-label="Copied!"
 &lt;td&gt;Replay window, in seconds.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;clockSkewInSeconds&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;How far ahead of the verifier&amp;rsquo;s clock &lt;a href="../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast"&gt;a request may be dated&lt;/a&gt;, in seconds. On an existing cluster, &lt;a href="../../kubernetes/hmacpolicy-crd/#the-spec"&gt;upgrade the CRD&lt;/a&gt; first.&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;schemes[].name&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;—&lt;/td&gt;
 &lt;td&gt;Scheme name.&lt;/td&gt;

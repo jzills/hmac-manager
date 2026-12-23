@@ -490,7 +490,8 @@ data-copied-label="Copied!"
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;p&gt;In a .NET configuration file, set &lt;code&gt;&amp;quot;ClockSkewInSeconds&amp;quot;: 5&lt;/code&gt; on the policy, beside its &lt;code&gt;Name&lt;/code&gt;.
-In the TypeScript client, set &lt;code&gt;clockSkewInSeconds: 5&lt;/code&gt; on the policy.&lt;/p&gt;
+In the TypeScript client, set &lt;code&gt;clockSkewInSeconds: 5&lt;/code&gt; on the policy.
+In Kubernetes, set &lt;code&gt;clockSkewInSeconds: 5&lt;/code&gt; in the &lt;a href="../../kubernetes/hmacpolicy-crd/"&gt;&lt;code&gt;HmacPolicy&lt;/code&gt;&lt;/a&gt; spec or on the policy in the chart&amp;rsquo;s values.&lt;/p&gt;
 &lt;p&gt;The verifier then accepts a request dated up to 5 seconds ahead of its own clock.
 The setting defaults to &lt;code&gt;0&lt;/code&gt;, cannot be negative, and has no effect on signing.&lt;/p&gt;
 &lt;p&gt;Keep it to a few seconds.
