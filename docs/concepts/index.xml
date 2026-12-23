@@ -509,6 +509,8 @@ captured request stays replayable for longer, and the cache holds more.&lt;/p&gt
 &lt;/tbody&gt;
 &lt;/table&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
+&lt;p&gt;The in-memory cache holds nothing but nonces and is separate from the
+application&amp;rsquo;s &lt;code&gt;IMemoryCache&lt;/code&gt;, so a size limit there does not affect it.&lt;/p&gt;
 &lt;p&gt;The in-memory cache is per process. Behind a load balancer with two instances,
 a replayed request that lands on the instance that has not seen the nonce is
 accepted — so the protection quietly does nothing. Any multi-instance
