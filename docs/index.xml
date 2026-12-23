@@ -2228,6 +2228,16 @@ Secrets for exactly this reason.&lt;/p&gt;
 The reloader reports the policy set it loaded at startup and on every change at
 &lt;code&gt;Information&lt;/code&gt; (events 1210 and 1211); a reload that fails keeps the previous
 set and says so at &lt;code&gt;Warning&lt;/code&gt; (event 1212). See &lt;a href="../logging/"&gt;logging&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;An empty array, &lt;code&gt;&amp;quot;HmacManager&amp;quot;: []&lt;/code&gt;, removes every policy: all requests are then
+refused until a policy is added.
+A section that is missing altogether is different.
+On a reload it counts as a failure and keeps the previous set, because a file
+that is briefly unreadable looks the same, and at startup it throws.&lt;/p&gt;
+&lt;div class="hm-note hm-note--warn"&gt;
+&lt;p&gt;On .NET 8 the JSON provider reports an empty array as a missing section, so
+emptying the array there keeps the previous policies until a restart.
+To revoke the last policy on .NET 8, restart the application.&lt;/p&gt;
+&lt;/div&gt;
 &lt;h2&gt;With events&lt;span class="hx:absolute hx:-mt-20" id="with-events"&gt;&lt;/span&gt;
 &lt;a href="#with-events" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The &lt;code&gt;IConfigurationSection&lt;/code&gt; overload of &lt;code&gt;AddHmac&lt;/code&gt; takes &lt;code&gt;HmacEvents&lt;/code&gt; as an
 optional second argument, since there is no options delegate to set them in:&lt;/p&gt;
@@ -2766,6 +2776,9 @@ one of the permitted values.&lt;/p&gt;
 change up the next time kubelet syncs its mounted volumes, typically within
 about a minute. That covers rotating a key by pointing &lt;code&gt;privateKeySecretRef&lt;/code&gt;
 at a new one.&lt;/p&gt;
+&lt;p&gt;Deleting the last policy is picked up the same way, and the verifier then
+refuses every request.
+A verifier that starts before any policy exists does the same until one arrives.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Key rotation is an instant cutover, not an overlap. Once a pod reloads,
 requests signed with the old key are rejected — there is no window where both
