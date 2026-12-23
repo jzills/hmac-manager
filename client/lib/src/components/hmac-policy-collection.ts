@@ -37,9 +37,9 @@ export default class HmacPolicyCollection {
     get(policy: string, scheme: string | null = null): [HmacPolicy | null, HmacScheme | null] {
         const matchingPolicy = this.policies.get(policy) ?? null;
 
-        // The last of two with the same name, as for policies.
+        // The last of two with the same name, as for policies. JavaScript can leave `schemes` out.
         const matchingScheme = scheme === null ? null :
-            matchingPolicy?.schemes.findLast(({ name }) => name === scheme) ?? null;
+            matchingPolicy?.schemes?.findLast(({ name }) => name === scheme) ?? null;
 
         return [matchingPolicy, matchingScheme];
     }

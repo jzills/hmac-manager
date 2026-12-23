@@ -101,6 +101,23 @@ Prefer `HmacManagerFactory.verify` unless the policy is already fixed: a manager
 constructed directly gets a nonce store of its own, and one that only ever sees
 its own requests detects no replays.
 
+Create one through `HmacManagerFactory` where you can, because the managers it creates share a nonce store.
+The constructor takes the policy itself:
+
+```ts
+new HmacManager(
+  policy: HmacPolicy,
+  scheme?: HmacScheme | null,
+  headerBuilder?: HmacHeaderBuilder,        // default individual headers
+  verification?: HmacVerificationOptions
+)
+
+type HmacVerificationOptions = {
+  headerParserFactory?: HmacHeaderParserFactory;  // default individual headers
+  nonceStore?: NonceStore;                        // default a store of its own
+};
+```
+
 ## HmacPolicy
 
 ```ts
@@ -141,6 +158,27 @@ See [moving to format 2](../../concepts/signing-content/#moving-to-format-2).
 `signingContentAccessor` replaces the default signing string, and matches
 [`UseSigningContentBuilder`](../../dotnet/custom-signing-content/) on the .NET
 side. Both ends must produce byte-identical strings.
+
+## SigningContentAccessor
+
+```ts
+type SigningContentAccessor = (context: SigningContentContext) => Promise<string>;
+
+type SigningContentContext = {
+  request: Request | null;
+  publicKey: string;
+  dateRequested: Date;
+  nonce: string;
+  policy: string;
+  scheme: string | null;
+  signedHeaderNames: string[];
+  signedHeaders: string[];       // the values, in the same order
+  contentHash: string | null;
+};
+```
+
+Set one as a policy's `signingContentAccessor` to replace the signed content.
+Signing and verifying fail if it returns an empty string.
 
 ## HmacScheme
 

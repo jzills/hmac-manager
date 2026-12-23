@@ -1,3 +1,5 @@
+import { connect, createServer } from "node:http2";
+import type { AddressInfo } from "node:net";
 import { assert, test } from "vitest";
 import { fromNodeRequest, FromNodeRequestOptions, NodeRequestLike } from "../src/node/from-node-request";
 import HmacManagerFactory from "../src/hmac-manager-factory";
@@ -215,7 +217,9 @@ test.each<[string, Record<string, string>, unknown]>([
     ["Empty", { "content-length": "13" }, ""],
     ["Left_Out_Of_A_Chunked_Request", { "transfer-encoding": "chunked" }, undefined],
     ["Parsed", { "content-length": "13" }, { amount: 99 }],
-    ["Parsed_As_An_Array", { "content-length": "13" }, [99]]
+    ["Parsed_As_An_Array", { "content-length": "13" }, [99]],
+    ["Parsed_As_Nothing", { "content-length": "13" }, {}],
+    ["Parsed_Without_A_Length", {}, { amount: 99 }]
 ])("FromNodeRequest_Rejects_A_Body_That_Is_%s", async (_, headers, body) => {
     const result = await verify(
         createNodeRequest({ method: "POST", headers: { host: "api.example.com", ...headers } }),
@@ -227,6 +231,9 @@ test.each<[string, Record<string, string>, unknown]>([
 test.each<[string, Record<string, string>, Uint8Array | undefined]>([
     ["No_Body", {}, undefined],
     ["A_Zero_Length", { "content-length": "0" }, undefined],
+    // What the body parsers of Express 4 leave where there was no body.
+    ["No_Body_In_Express_4", {}, {} as Uint8Array],
+    ["A_Zero_Length_In_Express_4", { "content-length": "0" }, {} as Uint8Array],
     ["An_Empty_Chunked_Body", { "transfer-encoding": "chunked" }, new Uint8Array()]
 ])("FromNodeRequest_Accepts_%s", async (_, headers, body) => {
     const result = await verify(
@@ -243,4 +250,47 @@ test("FromNodeRequest_Reads_The_Origin_Of_An_Http2_Request", () => {
 
     assert.equal(request.url, "https://api.example.com/api/weatherforecast");
     assert.equal(request.headers.get("accept"), "a/b");
+});
+
+test("FromNodeRequest_Refuses_An_Http2_Request_Addressed_To_Two_Hosts", async () => {
+    const result = await verify(createNodeRequest({
+        headers: { ":authority": "other.example.com", host: "api.example.com" }
+    }));
+
+    assert.equal(result.reason, "request-malformed");
+});
+
+test("FromNodeRequest_Knows_An_Http2_Request_Has_A_Body_From_Its_Stream", async () => {
+    // HTTP/2 has no transfer-encoding, and does not require a content-length.
+    const server = createServer();
+    const received = new Promise<string[]>(resolve => {
+        const reasons: string[] = [];
+        server.on("request", async (request, response) => {
+            request.resume();
+            reasons.push((await verify(request)).reason ?? "none");
+            response.end();
+            if (reasons.length === 2) {
+                resolve(reasons);
+            }
+        });
+    });
+
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const client = connect(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    try {
+        for (const body of [undefined, "added"]) {
+            const stream = client.request({ ":method": "POST", ":path": "/" }, { endStream: body === undefined });
+            if (body !== undefined) {
+                stream.end(body);
+            }
+
+            stream.resume();
+            await new Promise(resolve => stream.on("close", resolve));
+        }
+
+        assert.deepEqual(await received, ["headers-missing", "request-malformed"]);
+    } finally {
+        client.close();
+        server.close();
+    }
 });
