@@ -56,6 +56,7 @@ tests:
           nonce:
             maxAgeInSeconds: 120
           clockSkewInSeconds: 5
+          minimumSigningFormat: 2
           schemes:
             - name: UserContext
               headers:
@@ -75,6 +76,9 @@ tests:
           path: spec.clockSkewInSeconds
           value: 5
       - equal:
+          path: spec.minimumSigningFormat
+          value: 2
+      - equal:
           path: spec.schemes[0].name
           value: UserContext
       - equal:
@@ -90,6 +94,16 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: clockSkewInSeconds
+
+  - it: rejects an unknown signing format
+    set:
+      policies:
+        - name: payments-api
+          publicKey: "00000000-0000-0000-0000-000000000001"
+          minimumSigningFormat: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: minimumSigningFormat
 
   - it: renders one document per policy
     set:

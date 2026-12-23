@@ -160,6 +160,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "minimumSigningFormat": {
+            "type": "integer",
+            "enum": [1, 2]
+          },
           "schemes": {
             "type": "array",
             "items": {

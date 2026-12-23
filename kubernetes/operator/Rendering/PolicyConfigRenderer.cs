@@ -63,8 +63,9 @@ public sealed class PolicyConfigRenderer
                     CacheType = _nonceCacheType,
                     MaxAgeInSeconds = policy.NonceMaxAgeInSeconds,
                 },
-                // Omitted when it is the default, so that upgrading the operator rewrites nothing.
+                // Each is omitted when it is the default, so that upgrading the operator rewrites nothing.
                 ClockSkewInSeconds = policy.ClockSkewInSeconds == 0 ? null : policy.ClockSkewInSeconds,
+                MinimumSigningFormat = policy.MinimumSigningFormat == 1 ? null : policy.MinimumSigningFormat,
                 Schemes = policy.Schemes.Count == 0
                     ? null
                     : policy.Schemes.Select(scheme => new ConfigScheme
@@ -96,6 +97,7 @@ public sealed class PolicyConfigRenderer
         public ConfigAlgorithms Algorithms { get; set; } = new();
         public ConfigNonce Nonce { get; set; } = new();
         public int? ClockSkewInSeconds { get; set; }
+        public int? MinimumSigningFormat { get; set; }
         public List<ConfigScheme>? Schemes { get; set; }
     }
 

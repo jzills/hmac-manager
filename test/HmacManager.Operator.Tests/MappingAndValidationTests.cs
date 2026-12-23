@@ -24,6 +24,7 @@ public class MappingAndValidationTests
             },
             Nonce = new V1HmacPolicy.NonceSpec { MaxAgeInSeconds = 45 },
             ClockSkewInSeconds = 5,
+            MinimumSigningFormat = 2,
             Schemes =
             {
                 new V1HmacPolicy.SchemeSpec
@@ -49,6 +50,7 @@ public class MappingAndValidationTests
         Assert.AreEqual("HMACSHA512", resolved.SigningHashAlgorithm);
         Assert.AreEqual(45, resolved.NonceMaxAgeInSeconds);
         Assert.AreEqual(5, resolved.ClockSkewInSeconds);
+        Assert.AreEqual(2, resolved.MinimumSigningFormat);
         Assert.AreEqual(1, resolved.Schemes.Count);
         Assert.AreEqual("UserContext", resolved.Schemes[0].Name);
         Assert.AreEqual("X-UserId", resolved.Schemes[0].Headers[0].Name);
@@ -133,6 +135,22 @@ public class MappingAndValidationTests
 
         Assert.AreEqual(expected, isValid, message);
     }
+
+    [TestCase(1, true)]
+    [TestCase(2, true)]
+    [TestCase(3, false)]
+    public void Validate_rejects_an_unknown_signing_format(int minimumSigningFormat, bool expected)
+    {
+        var (isValid, message) = PolicyValidation.Validate(
+            "payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"), [],
+            minimumSigningFormat: minimumSigningFormat);
+
+        Assert.AreEqual(expected, isValid, message);
+    }
+
+    [Test]
+    public void A_resource_without_a_signing_format_accepts_both() =>
+        Assert.AreEqual(1, new V1HmacPolicy.PolicySpec().MinimumSigningFormat);
 
     private static (bool IsValid, string? Message) ValidateSchemes(params ResolvedScheme[] schemes) =>
         PolicyValidation.Validate("payments-api", "00000000-0000-0000-0000-000000000001", Key("secret"), schemes);
