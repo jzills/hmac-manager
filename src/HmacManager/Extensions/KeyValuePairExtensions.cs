@@ -6,13 +6,6 @@ namespace HmacManager.Extensions;
 internal static class KeyValuePairExtensions
 {
     /// <summary>
-    /// Formats the <see cref="KeyValuePair{TKey, TValue}"/> as a string in the format "key=value".
-    /// </summary>
-    /// <param name="source">The <see cref="KeyValuePair{TKey, TValue}"/> to format.</param>
-    /// <returns>A string representing the key-value pair in the format "key=value".</returns>
-    internal static string FormatAsEquality(this KeyValuePair<string, string?> source) => $"{source.Key}={source.Value}";
-
-    /// <summary>
     /// Determines whether the <see cref="KeyValuePair{TKey, TValue}"/> has both a non-empty key and a non-empty value.
     /// </summary>
     /// <param name="source">The <see cref="KeyValuePair{TKey, TValue}"/> to check.</param>

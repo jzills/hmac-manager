@@ -1,6 +1,7 @@
 import HmacHeaderBuilder from "./hmac-header-builder";
 import HmacHeaderCollection from "../components/hmac-header-collection";
 import { HmacAuthenticationDefaults } from "../hmac-authentication-defaults";
+import { escapeOption, toBase64Utf8 } from "../utilities/options-encoding";
 
 /**
  * A subclass of `HmacHeaderBuilder` that adds functionality for constructing
@@ -43,7 +44,7 @@ export default class HmacOptionsHeaderBuilder extends HmacHeaderBuilder {
             .map(this.formatAsEquality)  // Formats each entry as `key=value`
             .join("&");  // Joins all entries with "&"
         
-        const headerOptionsValue = btoa(headerOptionsValueFormatted);  // Base64 encodes the query string
+        const headerOptionsValue = toBase64Utf8(headerOptionsValueFormatted);  // Base64 encodes the query string
         return {
             [HmacAuthenticationDefaults.Headers.Options]: headerOptionsValue,
             [HmacAuthenticationDefaults.Headers.Authorization]: this.HeaderValues[HmacAuthenticationDefaults.Headers.Authorization]
@@ -56,5 +57,5 @@ export default class HmacOptionsHeaderBuilder extends HmacHeaderBuilder {
      * @param entry A tuple representing a header key and its associated value.
      * @returns A formatted string in the form of `key=value`.
      */
-    private formatAsEquality = ([key, value]: [key: string, value: string | null]) => `${key}=${value}`;
+    private formatAsEquality = ([key, value]: [key: string, value: string | null]) => `${key}=${escapeOption(value ?? "")}`;
 }

@@ -58,6 +58,9 @@ builder.Services.AddHmacManager(options =>
 });
 ```
 
+The fields are written as `name=value`, joined with `&`, and encoded as UTF-8 before base64.
+Within a value, `%` is written as `%25` and `&` as `%26`, so a policy or scheme name can contain any character.
+
 Useful where a proxy strips unknown headers, or where a header budget is
 tight — four custom headers become one.
 
