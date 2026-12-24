@@ -378,7 +378,7 @@ The project's own `<Version>` is `0.0.0` until the first release branch bumps it
 2. Sets the package version from the tag (`npm version --no-git-tag-version`), builds, and publishes to https://registry.npmjs.org. If the version already exists on the registry, the publish is skipped (safe to re-run).
 3. Creates a GitHub Release for the tag via `.github/scripts/create-release.sh` — titled `HmacManager (NPM) vX.Y.Z`, with install instructions and a changelog scoped to the previous `npm/v*` tag.
 
-**Required secret**: `NPM_TOKEN` — an npmjs.com publish token for the `hmac-manager` package.
+**Publishing**: Trusted Publishing, with no stored token. The `publish` job has `id-token: write`, and `npm publish` exchanges GitHub's OIDC token itself, so never set `NODE_AUTH_TOKEN` there. It needs a trusted publisher on npmjs.com (user `jzills`, repository `hmac-manager`, workflow `npm-release.yml`, environment `release`, with `npm publish` allowed) — see [RELEASING.md](RELEASING.md#npm-trusted-publishing). `package.json`'s `repository.url` has to name this repository.
 
 ---
 

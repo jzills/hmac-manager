@@ -14,7 +14,7 @@
     "homepage": "https://j.zills.io/hmac-manager/docs/client/",
     "repository": {
         "type": "git",
-        "url": "https://github.com/jzills/hmac-manager.git"
+        "url": "git+https://github.com/jzills/hmac-manager.git"
     },
     "bugs": {
         "url": "https://github.com/jzills/hmac-manager/issues"
