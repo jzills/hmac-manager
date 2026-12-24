@@ -43,8 +43,8 @@ problem. See [diagnosing a mismatch](../../dotnet/logging/#diagnosing-a-signatur
 | Public key | A GUID string |
 | Private key | A base64-encoded string |
 
-Both are validated when the policy is built, so a malformed key fails at
-startup rather than on the first request.
+The .NET library validates both when the policy is built, so a malformed key fails at startup rather than on the first request.
+The TypeScript client reads the private key when it first signs or verifies, and fails that request if the key is unusable.
 
 ## Where policies come from
 

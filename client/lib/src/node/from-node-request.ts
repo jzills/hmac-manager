@@ -14,6 +14,12 @@ export type NodeRequestLike = {
     /** The request target, path and query. */
     url?: string;
 
+    /**
+     * The request target as it was received, which Express keeps here. Inside middleware mounted
+     * at a path, `url` lacks that path. Used instead of `url` where it is present.
+     */
+    originalUrl?: string;
+
     /** The HTTP method. */
     method?: string;
 
@@ -123,7 +129,7 @@ const toRequest = (
     baseOrigin: string | undefined
 ): Request => {
     const origin = baseOrigin ?? new URL(getOrigin(request, options)).origin;
-    const target = getPathAndQuery(request.url ?? "/", origin);
+    const target = getPathAndQuery(request.originalUrl ?? request.url ?? "/", origin);
     if (!isFaithfulTarget(target)) {
         throw new Error("The request target is not one a client sends, so it cannot be verified.");
     }
@@ -154,11 +160,18 @@ const toRequest = (
         throw new Error(`A ${method} request with a body cannot be verified.`);
     }
 
-    return new Request(url, {
+    const result = new Request(url, {
         method,
         headers,
         ...(hasBody ? { body: toBodyInit(options.body!) } : {})
     });
+
+    // `Request` turns `delete` into `DELETE`, but the application is given the one that was sent.
+    if (result.method !== method) {
+        throw new Error("The request's method is not written in uppercase, so it cannot be verified.");
+    }
+
+    return result;
 };
 
 /**
@@ -211,16 +224,16 @@ const getPathAndQuery = (target: string, origin: string): string => {
     // the origin is taken, so the origin has one source whichever form arrived. The host has to
     // be the same one, because the application can read this one from the request's `url`.
     // One with no host at all is refused, because `URL` takes the first path segment for it.
-    const absolute = /^https?:\/\/[^/?#\\]+(.*)$/i.exec(target);
+    const absolute = /^https?:\/\/([^/?#\\]+)(.*)$/i.exec(target);
     if (absolute === null) {
         throw new Error("The request target is neither a path nor an http or https URL.");
     }
 
-    if (new URL(target).host !== new URL(origin).host) {
+    if (!isPlainHost(absolute[1]) || new URL(target).host !== new URL(origin).host) {
         throw new Error("The request target names a host other than the one the request was sent to.");
     }
 
-    return absolute[1].startsWith("/") ? absolute[1] : `/${absolute[1]}`;
+    return absolute[2].startsWith("/") ? absolute[2] : `/${absolute[2]}`;
 };
 
 /**
@@ -286,12 +299,14 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
 
     // `URL` would read past these, or map or decode them, to a host other than the one in the header,
     // which is the one the application sees.
-    if (!/^https?$/i.test(protocol) || /[^\x21-\x7e]|[/\\?#@%,]/.test(host)) {
+    if (!/^https?$/i.test(protocol) || !isPlainHost(host)) {
         throw new Error("Cannot determine the request origin: the Host header does not hold a host.");
     }
 
     return `${protocol}://${host}`;
 };
+
+const isPlainHost = (host: string): boolean => !/[^\x21-\x7e]|[/\\?#@%,]/.test(host);
 
 const withoutDefaultPort = (host: string, protocol: string): string =>
     host.toLowerCase().replace(protocol.toLowerCase() === "https" ? /:443$/ : /:80$/, "");
