@@ -321,7 +321,7 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;request-malformed&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, a target that resolves to a different path, names another host or is &lt;code&gt;*&lt;/code&gt;, no &lt;code&gt;Host&lt;/code&gt; at all, an HTTP/2 &lt;code&gt;:authority&lt;/code&gt; and &lt;code&gt;Host&lt;/code&gt; that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes.&lt;/td&gt;
+&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt; or one not in uppercase, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, a target that resolves to a different path, names another host or is &lt;code&gt;*&lt;/code&gt;, no &lt;code&gt;Host&lt;/code&gt; at all, an HTTP/2 &lt;code&gt;:authority&lt;/code&gt; and &lt;code&gt;Host&lt;/code&gt; that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;headers-missing&lt;/code&gt;&lt;/td&gt;
@@ -396,7 +396,7 @@ needs a shared store.&lt;/p&gt;
 &lt;code&gt;tryAdd&lt;/code&gt;, which claims the nonce for the rest of its policy&amp;rsquo;s window in one
 atomic operation — this Redis example uses &lt;code&gt;SET … PX … NX&lt;/code&gt;:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
-&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-ts" data-lang="ts"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;import&lt;/span&gt; &lt;span class="nx"&gt;Redis&lt;/span&gt; &lt;span class="kr"&gt;from&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;ioredis&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-ts" data-lang="ts"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;import&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;Redis&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="kr"&gt;from&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;ioredis&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;import&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;HmacManagerFactory&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="kr"&gt;from&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;hmac-manager&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kr"&gt;import&lt;/span&gt; &lt;span class="kr"&gt;type&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;NonceStore&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="kr"&gt;from&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;hmac-manager&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;
@@ -486,6 +486,9 @@ data-copied-label="Copied!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
+&lt;h3&gt;The path is the one that was received&lt;span class="hx:absolute hx:-mt-20" id="the-path-is-the-one-that-was-received"&gt;&lt;/span&gt;
+&lt;a href="#the-path-is-the-one-that-was-received" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Express removes the mount path from &lt;code&gt;req.url&lt;/code&gt; inside middleware mounted at a path, such as &lt;code&gt;app.use(&amp;quot;/admin&amp;quot;, router)&lt;/code&gt;.
+The adapter reads &lt;code&gt;req.originalUrl&lt;/code&gt; where it exists, so a request to &lt;code&gt;/admin/orders&lt;/code&gt; verifies only if &lt;code&gt;/admin/orders&lt;/code&gt; was signed.&lt;/p&gt;
 &lt;h3&gt;The origin must be the one the caller signed&lt;span class="hx:absolute hx:-mt-20" id="the-origin-must-be-the-one-the-caller-signed"&gt;&lt;/span&gt;
 &lt;a href="#the-origin-must-be-the-one-the-caller-signed" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;The signing content covers the host, so the URL has to be rebuilt as the caller
 addressed it. By default &lt;code&gt;fromNodeRequest&lt;/code&gt; uses the &lt;code&gt;Host&lt;/code&gt; header and whether

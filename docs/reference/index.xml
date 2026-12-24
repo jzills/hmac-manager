@@ -890,4 +890,58 @@ from user secrets, an environment variable or a secret store and let
 configuration composition merge it in.&lt;/p&gt;
 &lt;/div&gt;
 &lt;p&gt;See &lt;a href="../../dotnet/configuration-binding/"&gt;configuration binding&lt;/a&gt; for how to
-wire it up, including reload behaviour.&lt;/p&gt;</description></item></channel></rss>
+wire it up, including reload behaviour.&lt;/p&gt;</description></item><item><title>Upgrading to v3</title><link>https://j.zills.io/hmac-manager/docs/reference/upgrading-to-v3/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://j.zills.io/hmac-manager/docs/reference/upgrading-to-v3/</guid><description>
+&lt;p&gt;Version 3.0.0 of the .NET library and the npm client signs a new &lt;a href="../../concepts/signing-content/"&gt;format&lt;/a&gt; by default.
+The ext-authz service accepts it from v0.7.0.&lt;/p&gt;
+&lt;h2&gt;The order to upgrade in&lt;span class="hx:absolute hx:-mt-20" id="the-order-to-upgrade-in"&gt;&lt;/span&gt;
+&lt;a href="#the-order-to-upgrade-in" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ol&gt;
+&lt;li&gt;Upgrade every &lt;strong&gt;verifier&lt;/strong&gt; first. Verifiers on v3.0.0 accept requests from earlier signers, and earlier verifiers refuse the new format.&lt;/li&gt;
+&lt;li&gt;Upgrade the &lt;strong&gt;signers&lt;/strong&gt;.&lt;/li&gt;
+&lt;li&gt;Once nothing signs the earlier format, &lt;a href="../../concepts/signing-content/#moving-to-format-2"&gt;refuse it on each policy&lt;/a&gt;. Until then, that format&amp;rsquo;s weaknesses remain.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;In Kubernetes, upgrade the operator to v0.4.0 before the service, and &lt;a href="../../kubernetes/hmacpolicy-crd/"&gt;apply the new CRD&lt;/a&gt; by hand, because Helm does not upgrade one that is installed.
+The new operator marks some policies &lt;code&gt;Invalid&lt;/code&gt; that used to be &lt;code&gt;Ready&lt;/code&gt;: ones with two schemes of one name, a scheme with no headers or a number out of range.
+All requests for such a policy are refused until you fix it.
+If a policy uses schemes, run the provider script from the chart&amp;rsquo;s notes again, because it now forwards every scheme header.&lt;/p&gt;
+&lt;h2&gt;Requests that need both sides on v3.0.0&lt;span class="hx:absolute hx:-mt-20" id="requests-that-need-both-sides-on-v300"&gt;&lt;/span&gt;
+&lt;a href="#requests-that-need-both-sides-on-v300" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Bodies that are not plain UTF-8 text,&lt;/strong&gt; such as images, when the .NET library signs or verifies them. It used to hash the decoded text and now hashes the bytes.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Consolidated headers with an &lt;code&gt;&amp;amp;&lt;/code&gt; or &lt;code&gt;%&lt;/code&gt; in a policy or scheme name.&lt;/strong&gt; These characters are now escaped. A non-ASCII name needs v3.0.0 of the npm client.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;.NET library&lt;span class="hx:absolute hx:-mt-20" id="net-library"&gt;&lt;/span&gt;
+&lt;a href="#net-library" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;These changes can stop your code from compiling:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;INonceCache&lt;/code&gt; has only &lt;code&gt;TryAddAsync&lt;/code&gt;. The obsolete &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt; are gone.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;IHmacFactory.CreateAsync&lt;/code&gt;, &lt;code&gt;HmacFactory.CreateAsync&lt;/code&gt; and the &lt;code&gt;HmacBuilder&lt;/code&gt; constructor take a &lt;code&gt;signingFormat&lt;/code&gt;. Callers have to recompile, and implementers have to add the parameter.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;IHmacSignatureProvider.ComputeSigningContentAsync&lt;/code&gt; takes the request and an &lt;code&gt;HmacPartial&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;These change what your application does:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Duplicate names:&lt;/strong&gt; two policies with one name, or two schemes with one name in a policy, now throw at startup. The second used to be ignored.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Events:&lt;/strong&gt; &lt;code&gt;HmacEvents&lt;/code&gt; passed to &lt;code&gt;AddHmac&lt;/code&gt; with a configuration section now run. They used to be ignored, so an &lt;code&gt;OnValidateKeysAsync&lt;/code&gt; that never ran can start refusing requests.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Reloads:&lt;/strong&gt; policies registered through &lt;code&gt;AddHmac&lt;/code&gt; with a configuration section now &lt;a href="../../dotnet/configuration-binding/#reloading"&gt;follow configuration changes&lt;/a&gt;, and an empty array removes them all.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Signing failures:&lt;/strong&gt; &lt;code&gt;HttpClient&lt;/code&gt; calls throw &lt;code&gt;HmacSigningException&lt;/code&gt; for every signing failure, where a missing scheme header used to throw &lt;code&gt;MissingHeaderException&lt;/code&gt;. A synchronous &lt;code&gt;Send&lt;/code&gt; no longer wraps it in an &lt;code&gt;AggregateException&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Signing twice:&lt;/strong&gt; signing a request that already has HMAC headers replaces them.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Repeated scheme headers:&lt;/strong&gt; the claim for a scheme header that was sent more than once holds all of its values.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Result names:&lt;/strong&gt; &lt;code&gt;HmacResult.Hmac&lt;/code&gt; holds the policy and scheme names as you configured them.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Nonces:&lt;/strong&gt; &lt;code&gt;UseMemoryCache&lt;/code&gt; keeps nonces in a cache of its own, not in the application&amp;rsquo;s &lt;code&gt;IMemoryCache&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Unusual paths:&lt;/strong&gt; a request whose path could be read as a different one, such as one with a backslash, is refused.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Metrics:&lt;/strong&gt; &lt;code&gt;hmac_manager.verifications&lt;/code&gt; has a new outcome, &lt;code&gt;signing_format_refused&lt;/code&gt;, and a new tag, &lt;code&gt;hmac_manager.signing_format&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;npm client&lt;span class="hx:absolute hx:-mt-20" id="npm-client"&gt;&lt;/span&gt;
+&lt;a href="#npm-client" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;These changes can stop your code from compiling:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;NonceStore&lt;/code&gt; has only &lt;code&gt;tryAdd&lt;/code&gt;, which is now required.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;MemoryNonceStore&lt;/code&gt; has no &lt;code&gt;has&lt;/code&gt; or &lt;code&gt;set&lt;/code&gt;, and its constructor takes no argument.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;HmacVerificationFailureReason&lt;/code&gt; has two new values, &lt;code&gt;request-malformed&lt;/code&gt; and &lt;code&gt;signing-format-refused&lt;/code&gt;, which matters to an exhaustive &lt;code&gt;switch&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;SigningContentContext&lt;/code&gt; has new required fields, which matters to code that creates one.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;These change what your application does:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Other credentials:&lt;/strong&gt; &lt;code&gt;sign&lt;/code&gt; fails if the request already has an &lt;code&gt;Authorization&lt;/code&gt; header of another scheme.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Signing twice:&lt;/strong&gt; signing a request that already has HMAC headers replaces them.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Custom signing content:&lt;/strong&gt; an accessor that returns an empty string is a failure.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Nonce store errors:&lt;/strong&gt; &lt;code&gt;verify&lt;/code&gt; returns &lt;code&gt;verification-error&lt;/code&gt; where its promise used to reject.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Mounted Express middleware:&lt;/strong&gt; &lt;code&gt;fromNodeRequest&lt;/code&gt; checks the path that was received, including the path your router is mounted at.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Refused requests:&lt;/strong&gt; &lt;code&gt;fromNodeRequest&lt;/code&gt; no longer throws, and &lt;code&gt;verify&lt;/code&gt; returns &lt;a href="../../client/verifying-requests/#requests-that-cannot-be-verified"&gt;&lt;code&gt;request-malformed&lt;/code&gt;&lt;/a&gt; for a request that cannot be checked. That includes a body you left out or passed already parsed.&lt;/li&gt;
+&lt;/ul&gt;</description></item></channel></rss>

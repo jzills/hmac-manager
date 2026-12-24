@@ -78,8 +78,8 @@ problem. See &lt;a href="../../dotnet/logging/#diagnosing-a-signature-mismatch"&
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;Both are validated when the policy is built, so a malformed key fails at
-startup rather than on the first request.&lt;/p&gt;
+&lt;p&gt;The .NET library validates both when the policy is built, so a malformed key fails at startup rather than on the first request.
+The TypeScript client reads the private key when it first signs or verifies, and fails that request if the key is unusable.&lt;/p&gt;
 &lt;h2&gt;Where policies come from&lt;span class="hx:absolute hx:-mt-20" id="where-policies-come-from"&gt;&lt;/span&gt;
 &lt;a href="#where-policies-come-from" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;They do not have to be hardcoded:&lt;/p&gt;
 &lt;ul&gt;
@@ -548,6 +548,8 @@ remembered. It has to absorb network time, plus the clock skew of a signer whose
 clock runs behind the verifier&amp;rsquo;s — too tight and legitimate requests fail; too loose and a
 captured request stays replayable for longer, and the cache holds more.&lt;/p&gt;
 &lt;p&gt;Minutes, not hours. The chart defaults to 60 seconds.&lt;/p&gt;
+&lt;p&gt;A nonce is remembered for the window its policy had when the request was accepted.
+If you raise &lt;code&gt;maxAgeInSeconds&lt;/code&gt; on a running verifier, a request accepted shortly before can be replayed once its nonce is forgotten, so give the policy a new key at the same time.&lt;/p&gt;
 &lt;h2&gt;When a client&amp;rsquo;s clock runs fast&lt;span class="hx:absolute hx:-mt-20" id="when-a-clients-clock-runs-fast"&gt;&lt;/span&gt;
 &lt;a href="#when-a-clients-clock-runs-fast" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;A longer window does not help a signer whose clock is ahead of the verifier&amp;rsquo;s.
 By default, a request dated in the future is rejected as expired, even by a fraction of a second.
@@ -878,7 +880,9 @@ data-copied-label="Copied!"
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;p&gt;The fields are written as &lt;code&gt;name=value&lt;/code&gt;, joined with &lt;code&gt;&amp;amp;&lt;/code&gt;, and encoded as UTF-8 before base64.
-Within a value, &lt;code&gt;%&lt;/code&gt; is written as &lt;code&gt;%25&lt;/code&gt; and &lt;code&gt;&amp;amp;&lt;/code&gt; as &lt;code&gt;%26&lt;/code&gt;, so a policy or scheme name can contain any character.&lt;/p&gt;
+Within a value, &lt;code&gt;%&lt;/code&gt; is written as &lt;code&gt;%25&lt;/code&gt; and &lt;code&gt;&amp;amp;&lt;/code&gt; as &lt;code&gt;%26&lt;/code&gt;, so a policy or scheme name can contain any character.
+Versions before v3.0.0 did not escape them, so a name with &lt;code&gt;%&lt;/code&gt; or &lt;code&gt;&amp;amp;&lt;/code&gt; in it needs v3.0.0 on both sides.
+A non-ASCII name needs v3.0.0 of the TypeScript client wherever the client is used.&lt;/p&gt;
 &lt;p&gt;Useful where a proxy strips unknown headers, or where a header budget is
 tight — four custom headers become one.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;

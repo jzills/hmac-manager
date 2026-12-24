@@ -490,7 +490,7 @@ data-copied-label="Copied!"
 &lt;p&gt;The resource is namespaced, with the short name &lt;code&gt;hmacpol&lt;/code&gt;.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;Helm installs the CRD with the chart but never upgrades it.
-On a cluster whose CRD predates &lt;code&gt;clockSkewInSeconds&lt;/code&gt; or &lt;code&gt;minimumSigningFormat&lt;/code&gt;, the API server drops the field, so the setting has no effect.
+On a cluster whose CRD predates &lt;code&gt;clockSkewInSeconds&lt;/code&gt; or &lt;code&gt;minimumSigningFormat&lt;/code&gt;, the API server rejects a policy that sets them or drops the field, so the setting has no effect.
 Update the repository and apply the new chart&amp;rsquo;s CRD before using it:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;helm repo update
@@ -638,7 +638,8 @@ verifier — without them it cannot rebuild the
 &lt;a href="../../concepts/signing-content/"&gt;signing content&lt;/a&gt;. &lt;code&gt;withRequestBody&lt;/code&gt; is what
 lets it hash the body; &lt;code&gt;maxRequestBytes&lt;/code&gt; bounds how large a body it will read,
 and &lt;code&gt;allowPartialMessage: false&lt;/code&gt; means a body over that limit is rejected
-rather than hashed incompletely, which would fail verification anyway.&lt;/p&gt;
+rather than hashed incompletely.
+The service refuses a request that Envoy marks as cut short, so setting it to &lt;code&gt;true&lt;/code&gt; does not let larger bodies through.&lt;/p&gt;
 &lt;p&gt;If a policy has &lt;a href="../../concepts/schemes/"&gt;schemes&lt;/a&gt;, add every header they sign,
 in lowercase.
 The script in &lt;code&gt;NOTES.txt&lt;/code&gt; already includes the ones from &lt;code&gt;values.policies&lt;/code&gt;, but
