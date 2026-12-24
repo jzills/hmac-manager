@@ -10,13 +10,13 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <_AspNetCoreTestingVersion Condition="'$(TargetFramework)' == 'net8.0'">8.0.8</_AspNetCoreTestingVersion>
+    <_AspNetCoreTestingVersion Condition="'$(TargetFramework)' == 'net8.0'">8.0.34</_AspNetCoreTestingVersion>
     <_AspNetCoreTestingVersion Condition="'$(TargetFramework)' == 'net10.0'">10.0.0</_AspNetCoreTestingVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(_AspNetCoreTestingVersion)" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.6.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="NUnit" Version="3.13.3" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.2.1" />
     <PackageReference Include="NUnit.Analyzers" Version="3.6.1" />
