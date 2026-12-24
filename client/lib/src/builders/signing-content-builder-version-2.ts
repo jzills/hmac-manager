@@ -1,6 +1,7 @@
 import SigningContentBuilder from "./signing-content-builder";
 import BadHeaderFormatError from "../exceptions/bad-header-format-error";
 import { SigningFormat2Marker } from "../utilities/signing-format";
+import { normalizeRequestTarget } from "../utilities/request-target";
 
 /**
  * Builds signing content in format 2: one field per line, always the same fields in the
@@ -19,7 +20,7 @@ export default class SigningContentBuilderVersion2 extends SigningContentBuilder
         const lines = [
             SigningFormat2Marker,
             method,
-            `${pathname}${search}`,
+            normalizeRequestTarget(`${pathname}${search}`),
             host,
             this.context.dateRequested.getTime().toString(),
             this.context.nonce,

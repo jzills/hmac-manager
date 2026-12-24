@@ -23,7 +23,7 @@ internal sealed class SigningContentBuilderVersion2 : SigningContentBuilder
 
         Builder.Append(SigningFormats.Version2Marker);
         AppendLine(Context.Request.Method.Method);
-        AppendLine(requestUri.PathAndQuery);
+        AppendLine(RequestTarget.Normalize(requestUri.PathAndQuery));
         AppendLine(GetAuthority(requestUri));
         AppendLine(Context.DateRequested.Value.ToUnixTimeMilliseconds().ToString());
         AppendLine(Context.Nonce.Value.ToString());

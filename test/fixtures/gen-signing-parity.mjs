@@ -271,6 +271,30 @@ const cases = [
             contentHashAlgorithm: "SHA512",
             signatureHashAlgorithm: "SHA512",
             bodyBase64: "iVBORw0KGgr//gCA"
+        },
+        {
+            name: "format-2-url-characters",
+            description: "Format 2 with characters that .NET and WHATWG URL parsers escape differently",
+            method: "GET",
+            url: "https://api.example.com/a[1]|b/it's?filter={\"a\":\"b|c\"}&ids[]=1&name='x'^`",
+            dateRequestedMs: 1700000016000,
+            nonce: "4e5f6a7b-8c9d-4e0f-8a1b-3c4d5e6f7a8b"
+        },
+        {
+            name: "format-2-url-escapes",
+            description: "Format 2 with escapes of unreserved characters, lowercase escapes and an escaped percent",
+            method: "GET",
+            url: "https://api.example.com/%41%7ejoe/caf%c3%a9/a%2fb/100%25/a%252Fb?u=%7Ejoe&e=joe%40example.com&s=a+b%20c",
+            dateRequestedMs: 1700000017000,
+            nonce: "5f6a7b8c-9d0e-4f1a-9b2c-4d5e6f7a8b9c"
+        },
+        {
+            name: "format-2-empty-query",
+            description: "Format 2 with a query that is empty, whose delimiter only one parser keeps",
+            method: "GET",
+            url: "https://api.example.com/orders?",
+            dateRequestedMs: 1700000018000,
+            nonce: "6a7b8c9d-0e1f-4a2b-8c3d-5e6f7a8b9c0d"
         }
     ].map(testCase => ({
         signingFormat: 2,
@@ -314,10 +338,24 @@ const build = testCase => {
     };
 };
 
+// Decoded and encoded again segment by segment, where the two implementations rewrite escapes.
+const respell = (text, literal) => text
+    .split(/(%[0-9a-f]{2})/i)
+    .map(part => {
+        const isEscape = /^%[0-9a-f]{2}$/i.test(part);
+        const kept = isEscape ? /[\w.~-]/ : new RegExp(`[\\w.~${literal}-]`);
+        return [...(isEscape ? Buffer.from(part.slice(1), "hex") : Buffer.from(part, "utf8"))]
+            .map(byte => kept.test(String.fromCharCode(byte))
+                ? String.fromCharCode(byte)
+                : "%" + Buffer.from([byte]).toString("hex").toUpperCase())
+            .join("");
+    })
+    .join("");
+
 const buildFormat2 = (testCase, url, contentHash) => [
     "hmac-manager-2",
     testCase.method,
-    `${url.pathname}${url.search}`,
+    respell(url.pathname, "/:@!$&()*+,;=") + (url.search && `?${respell(url.search.slice(1), "/?:@!$&()*+,;=")}`),
     url.host,
     testCase.dateRequestedMs,
     testCase.nonce,

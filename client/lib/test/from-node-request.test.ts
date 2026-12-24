@@ -128,6 +128,13 @@ test.each([
     ["A_Method_Fetch_Refuses", { method: "TRACE" }],
     ["A_Host_That_Is_Not_One", { headers: { host: "a b" } }],
     ["An_Absolute_Target_That_Does_Not_Parse", { url: "http://" }],
+    ["An_Absolute_Target_For_Another_Host", { url: "http://other.example.com/orders" }],
+    ["A_Host_With_User_Info", { headers: { host: "evil@api.example.com" } }],
+    ["A_Host_With_A_Path", { headers: { host: "api.example.com/admin" } }],
+    ["A_Host_With_A_Fragment", { headers: { host: "api.example.com#x" } }],
+    ["A_Host_With_A_Backslash", { headers: { host: "api.example.com\\x" } }],
+    ["A_Host_With_An_Escape", { headers: { host: "%61pi.example.com" } }],
+    ["Two_Hosts", { headers: { host: "api.example.com,evil" } }],
     ["A_Header_Name_Fetch_Refuses", { headers: { host: "api.example.com", "bad name": "x" } }]
 ])("FromNodeRequest_Rejects_Rather_Than_Throws_On_%s", async (_, overrides) => {
     const result = await verify(createNodeRequest(overrides));
@@ -153,7 +160,7 @@ test("FromNodeRequest_An_Unusable_Request_Fails_On_A_Manager_Too", async () => {
 test.each([
     ["//", "http://api.example.com//"],
     ["//orders/1?a=b", "http://api.example.com//orders/1?a=b"],
-    ["http://other.example.com/orders?a=b", "http://api.example.com/orders?a=b"]
+    ["http://api.example.com/orders?a=b", "http://api.example.com/orders?a=b"]
 ])("FromNodeRequest_Keeps_The_Origin_For_The_Target_%s", async (url, expected) => {
     assert.equal(fromNodeRequest(createNodeRequest({ url })).url, expected);
 });
@@ -211,6 +218,28 @@ test("FromNodeRequest_Accepts_An_Empty_Body_On_A_Get", async () => {
     assert.isNull(request.body);
 });
 
+test.each([
+    "/files/7/../../pay",
+    "/files/7/%2e%2e/%2E./pay",
+    "/files\\..\\pay",
+    "/./pay",
+    "/pay#/files/7",
+    "/pay?x=1#&admin=true",
+    "http://api.example.com/files/../pay"
+])("FromNodeRequest_Rejects_A_Target_That_Resolves_To_Another_Path: %s", async (url) => {
+    // The application routes on the target as it was sent, not on what it resolves to.
+    const result = await verify(createNodeRequest({ url }));
+
+    assert.equal(result.isSuccess, false);
+    assert.equal(result.reason, "request-malformed");
+});
+
+test.each(["/a/%252e%252e/b", "/a..b/.well-known/x?p=/../q", "/a?x='b'&ids[]=1", "/"])(
+    "FromNodeRequest_Keeps_A_Target_That_Names_The_Same_Path: %s", async (url) => {
+        const result = await verify(createNodeRequest({ url }));
+
+        assert.equal(result.reason, "headers-missing");
+    });
 
 test.each<[string, Record<string, string>, unknown]>([
     ["Left_Out", { "content-length": "13" }, undefined],
