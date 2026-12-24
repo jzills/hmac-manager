@@ -27,6 +27,9 @@ export type NodeRequestLike = {
      * assignable to.
      */
     socket?: unknown;
+
+    /** The HTTP/2 stream, inspected only for whether a body follows the headers. */
+    stream?: unknown;
 };
 
 /**
@@ -159,14 +162,22 @@ const toRequest = (
  * to use a body nothing vouched for.
  */
 const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions): boolean => {
-    if (body != null && typeof body !== "string" && !(ArrayBuffer.isView(body) && "length" in body)) {
+    const isRaw = typeof body === "string" || (ArrayBuffer.isView(body) && "length" in body);
+
+    // The body parsers of Express 4 leave an empty object where there was no body.
+    const isAbsent = body == null || (!isRaw && Object.keys(body).length === 0);
+    if (!isRaw && !isAbsent) {
         throw new Error("Pass the raw bytes of the body to fromNodeRequest, not a parsed one.");
     }
 
-    const hasBody = body != null && body.length > 0;
-    const isExpected = Number(request.headers["content-length"] ?? 0) > 0 ||
-        (request.headers["transfer-encoding"] !== undefined && body == null);
-    if (isExpected && !hasBody) {
+    // A body of unknown length can turn out to be empty, but only its bytes can show that. HTTP/2
+    // announces one through its stream, having no transfer-encoding.
+    const length = request.headers["content-length"];
+    const isUnknownLength = request.headers["transfer-encoding"] !== undefined || (length === undefined &&
+        (request.stream as { endAfterHeaders?: boolean } | undefined)?.endAfterHeaders === false);
+
+    const hasBody = isRaw && body!.length > 0;
+    if ((Number(length ?? 0) > 0 && !hasBody) || (isUnknownLength && isAbsent)) {
         throw new Error("The request has a body. Pass its raw bytes to fromNodeRequest as `body`.");
     }
 
@@ -237,9 +248,18 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
     const protocol = (options.trustProxy === true ? header("x-forwarded-proto") : undefined) ??
         (isEncrypted ? "https" : "http");
 
-    const host = (options.trustProxy === true ? header("x-forwarded-host") : undefined) ??
-        header("host") ??
-        header(":authority");
+    const forwardedHost = options.trustProxy === true ? header("x-forwarded-host") : undefined;
+
+    // HTTP/2 names the host in `:authority`, and may carry a Host header as well. The application
+    // can read either one, so they have to agree.
+    const authority = header(":authority");
+    const hostHeader = header("host");
+    if (forwardedHost === undefined && authority !== undefined && hostHeader !== undefined &&
+        authority.toLowerCase() !== hostHeader.toLowerCase()) {
+        throw new Error("The request's :authority and Host header name different hosts.");
+    }
+
+    const host = forwardedHost ?? authority ?? hostHeader;
 
     if (host === undefined || host.length === 0) {
         throw new Error(

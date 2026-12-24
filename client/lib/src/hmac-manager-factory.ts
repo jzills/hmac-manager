@@ -154,11 +154,15 @@ export default class HmacManagerFactory {
                 error);
         }
 
-        const manager = this.create(policy, scheme);
-        if (manager === null) {
-            return this.verificationResultFactory.failure("policy-not-found");
+        try {
+            const manager = this.create(policy, scheme);
+            return manager === null
+                ? this.verificationResultFactory.failure("policy-not-found")
+                : await manager.verify(request);
+        } catch (error: unknown) {
+            // A server awaiting this has no reason to expect it to throw, and an unhandled
+            // rejection ends a Node process.
+            return this.verificationResultFactory.failure("verification-error", error);
         }
-
-        return manager.verify(request);
     }
 }

@@ -41,3 +41,15 @@ test("HmacPolicyCollection_Keeps_Names_With_Colons_Apart", async () => {
     const unschemed = new Request("https://localhost/api");
     assert.isNull((await factory.create("a:b")!.sign(unschemed)).hmac?.scheme);
 });
+
+test("HmacManagerFactory_Refuses_A_Scheme_Of_A_Policy_That_Leaves_Schemes_Out", async () => {
+    // Allowed by nothing but JavaScript, where a caller could otherwise make verify throw.
+    const { schemes: _, ...policy } = createPolicy("Policy");
+    const factory = new HmacManagerFactory([policy as HmacPolicy]);
+    const request = new Request("https://localhost/api", {
+        headers: { Authorization: "Hmac x", "Hmac-Policy": "Policy", "Hmac-Scheme": "Scheme" }
+    });
+
+    assert.equal((await factory.verify(request)).reason, "policy-not-found");
+    assert.isTrue((await factory.create("Policy")!.sign(new Request("https://localhost/api"))).isSuccess);
+});
