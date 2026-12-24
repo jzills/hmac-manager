@@ -6,8 +6,8 @@ using NUnit.Framework;
 namespace HmacManager.Operator.Tests;
 
 /// <summary>
-/// The API server accepts any 64-bit integer where the CRD sets no maximum, which one installed by
-/// an earlier chart does not. The policy has to be reported as invalid: failing to read it would
+/// The API server may accept a number of any size where the CRD sets no maximum, which one installed
+/// by an earlier chart does not. The policy has to be reported as invalid: failing to read it would
 /// fail the list, and with it every other policy.
 /// </summary>
 [TestFixture]
@@ -18,6 +18,9 @@ public class OutOfRangeNumberTests
     [TestCase("\"nonce\":{\"maxAgeInSeconds\":3000000000}", "nonce.maxAgeInSeconds")]
     [TestCase("\"nonce\":{\"maxAgeInSeconds\":0}", "nonce.maxAgeInSeconds")]
     [TestCase("\"minimumSigningFormat\":3000000000", "minimumSigningFormat")]
+    [TestCase("\"minimumSigningFormat\":1e300", "minimumSigningFormat")]
+    [TestCase("\"clockSkewInSeconds\":-10000000000000000000", "clockSkewInSeconds")]
+    [TestCase("\"nonce\":{\"maxAgeInSeconds\":10000000000000000000}", "nonce.maxAgeInSeconds")]
     public void A_number_out_of_range_is_read_and_reported(string field, string expected)
     {
         var policy = KubernetesJson.Deserialize<V1HmacPolicy>(

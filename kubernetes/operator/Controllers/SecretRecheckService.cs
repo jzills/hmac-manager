@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using HmacManager.Operator.Diagnostics;
 using HmacManager.Operator.Entities;
 using KubeOps.KubernetesClient;
@@ -47,10 +48,21 @@ internal sealed class SecretRecheckService(
         await using var scope = scopes.CreateAsyncScope();
         var controller = ActivatorUtilities.CreateInstance<HmacPolicyController>(scope.ServiceProvider);
 
+        ExceptionDispatchInfo? failure = null;
         foreach (var @namespace in await GetNamespacesAsync(scope.ServiceProvider, cancellationToken))
         {
-            await controller.RecheckAsync(@namespace, cancellationToken);
+            try
+            {
+                await controller.RecheckAsync(@namespace, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Reported once the other namespaces have had their turn.
+                failure ??= ExceptionDispatchInfo.Capture(exception);
+            }
         }
+
+        failure?.Throw();
     }
 
     private async Task<IEnumerable<string>> GetNamespacesAsync(IServiceProvider services, CancellationToken cancellationToken)
