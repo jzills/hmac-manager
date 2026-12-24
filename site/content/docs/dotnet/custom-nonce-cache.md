@@ -116,7 +116,7 @@ reported at `Warning` (event 1201).
 {{% /hm-note %}}
 
 Outside dependency injection, pass a `NonceCacheCollection` to
-`HmacManagerFactory`, or a single cache to the `HmacManager` constructor.
+`HmacManagerFactory`.
 
 ## Migrating from `SetAsync` and `ContainsAsync`
 

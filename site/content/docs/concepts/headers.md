@@ -67,8 +67,7 @@ tight — four custom headers become one.
 {{% hm-note kind="warn" %}}
 This has to be enabled on **both** sides. A signer that consolidates and a
 verifier that does not will fail on every request: the verifier looks for
-`Hmac-Policy`, finds nothing, and treats the request as unsigned rather than as
-invalid.
+`Hmac-Policy`, finds nothing, and refuses the request.
 {{% /hm-note %}}
 
 The TypeScript client takes it as the second constructor argument:
