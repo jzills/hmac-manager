@@ -64,7 +64,7 @@ The resource is namespaced, with the short name `hmacpol`.
 
 {{% hm-note kind="warn" %}}
 Helm installs the CRD with the chart but never upgrades it.
-On a cluster whose CRD predates `clockSkewInSeconds` or `minimumSigningFormat`, the API server drops the field, so the setting has no effect.
+On a cluster whose CRD predates `clockSkewInSeconds` or `minimumSigningFormat`, the API server rejects a policy that sets them or drops the field, so the setting has no effect.
 Update the repository and apply the new chart's CRD before using it:
 
 ```bash

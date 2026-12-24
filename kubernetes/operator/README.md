@@ -1,7 +1,7 @@
 # hmac-manager-operator
 
 Kubernetes controller that reconciles `HmacPolicy` custom resources
-(`hmac-manager.io/v1alpha1`) into the aggregate ConfigMap and Secret that the
+(`hmac-manager.io/v1alpha1`) into the aggregate Secret that the
 [hmac-manager](https://hub.docker.com/r/zills/hmac-manager) verifier pods mount.
 
 The `HmacPolicy` custom resource is the single source of truth for a policy's
@@ -22,8 +22,8 @@ and the `Operator__*` configuration the controller needs.
 | Env var | Purpose |
 |---|---|
 | `Operator__WatchNamespace` | Namespace to watch for `HmacPolicy` resources and write the aggregate ConfigMap/Secret into. |
-| `Operator__ConfigMapName` | Name of the aggregate ConfigMap the verifier pods mount. |
-| `Operator__SecretName` | Name of the aggregate Secret the verifier pods mount. |
+| `Operator__ConfigMapName` | Name of the aggregate ConfigMap, which only verifiers older than v0.7.0 read. |
+| `Operator__SecretName` | Name of the aggregate Secret the verifier pods mount, whose `policies.json` holds every policy with its private key. |
 | `Operator__NonceCacheType` | `Memory` or `Distributed` — applied to every rendered policy. |
 
 ## Status

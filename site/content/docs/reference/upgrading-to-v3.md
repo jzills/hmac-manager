@@ -14,6 +14,9 @@ The ext-authz service accepts it from v0.7.0.
 3. Once nothing signs the earlier format, [refuse it on each policy](../../concepts/signing-content/#moving-to-format-2). Until then, that format's weaknesses remain.
 
 In Kubernetes, upgrade the operator to v0.4.0 before the service, and [apply the new CRD](../../kubernetes/hmacpolicy-crd/) by hand, because Helm does not upgrade one that is installed.
+The new operator marks some policies `Invalid` that used to be `Ready`: ones with two schemes of one name, a scheme with no headers or a number out of range.
+All requests for such a policy are refused until you fix it.
+If a policy uses schemes, run the provider script from the chart's notes again, because it now forwards every scheme header.
 
 ## Requests that need both sides on v3.0.0
 

@@ -68,7 +68,13 @@ public class Test_RequestTarget
     public async Task Test_ARequest_IsDenied_WhenTheHostIsNotOne(string host) =>
         Assert.That(await CheckAsync("/public/public", "/public", "/public", host: host), Is.EqualTo(403));
 
-    private async Task<int> CheckAsync(string signed, string sent, string decoded, string? forwardedScheme = null, string host = "localhost")
+    [TestCase("true", 403)]
+    [TestCase("false", 200)]
+    public async Task Test_ARequest_IsDenied_WhenEnvoyCutItsBodyShort(string partial, int expected) =>
+        Assert.That(await CheckAsync("/public", "/public", "/public", partialBody: partial), Is.EqualTo(expected));
+
+    private async Task<int> CheckAsync(
+        string signed, string sent, string decoded, string? forwardedScheme = null, string host = "localhost", string? partialBody = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"http://localhost{signed}");
         await _factory.Services.GetRequiredService<IHmacManagerFactory>().Create("MyPolicy")!.SignAsync(request);
@@ -85,6 +91,11 @@ public class Test_RequestTarget
             foreach (var (name, values) in request.Headers)
             {
                 context.Request.Headers[name] = values.ToArray();
+            }
+
+            if (partialBody is not null)
+            {
+                context.Request.Headers["x-envoy-auth-partial-body"] = partialBody;
             }
 
             if (forwardedScheme is not null)
