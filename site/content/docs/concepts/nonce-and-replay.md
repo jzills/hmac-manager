@@ -58,6 +58,9 @@ captured request stays replayable for longer, and the cache holds more.
 
 Minutes, not hours. The chart defaults to 60 seconds.
 
+A nonce is remembered for the window its policy had when the request was accepted.
+If you raise `maxAgeInSeconds` on a running verifier, a request accepted shortly before can be replayed once its nonce is forgotten, so give the policy a new key at the same time.
+
 ## When a client's clock runs fast
 
 A longer window does not help a signer whose clock is ahead of the verifier's.
