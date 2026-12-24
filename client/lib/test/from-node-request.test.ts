@@ -289,6 +289,35 @@ test("FromNodeRequest_Refuses_An_Http2_Request_Addressed_To_Two_Hosts", async ()
     assert.equal(result.reason, "request-malformed");
 });
 
+test.each([
+    { ":authority": "api.example.com", host: "api.example.com:80" },
+    { ":authority": "api.example.com:80", host: "API.example.com" }
+])("FromNodeRequest_Reads_Hosts_That_Differ_By_The_Default_Port_As_The_Same: %o", headers => {
+    assert.equal(new URL(fromNodeRequest(createNodeRequest({ headers })).url).host, "api.example.com");
+});
+
+test.each([
+    { ":authority": "api.example.com", host: "api.example.com,evil.example" },
+    { ":authority": "api.example.com,evil.example" },
+    { ":authority": "api.example.com", host: "api.example.com:443" },
+    { host: "evil.example@api.example.com" },
+    { host: "api.example.com, evil.example" },
+    { host: "api.ex\u00adample.com" }
+])("FromNodeRequest_Refuses_A_Host_The_Application_Would_Read_Differently: %o", async headers => {
+    assert.equal((await verify(createNodeRequest({ headers }))).reason, "request-malformed");
+});
+
+test.each([
+    "http:///api.example.com/orders", "http://api.example.com:81/orders", "ws://evil.example/orders", "*", "orders", ""
+])("FromNodeRequest_Refuses_A_Target_The_Application_Would_Read_Differently: '%s'", async url => {
+    assert.equal((await verify(createNodeRequest({ url }))).reason, "request-malformed");
+});
+
+test.each([new ArrayBuffer(1), [], new Date(), true, 5])(
+    "FromNodeRequest_Refuses_A_Body_That_Is_Neither_Raw_Nor_An_Empty_Object: %o", async body => {
+        assert.equal((await verify(createNodeRequest(), { body: body as never })).reason, "request-malformed");
+    });
+
 test("FromNodeRequest_Knows_An_Http2_Request_Has_A_Body_From_Its_Stream", async () => {
     // HTTP/2 has no transfer-encoding, and does not require a content-length.
     const server = createServer();

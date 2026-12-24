@@ -220,7 +220,7 @@ Format 1 signs the path and query as each platform's URL parser writes them, and
 A request between the two is refused when its URL has any of these:
 
 - **An escape of an unreserved character:** .NET decodes `%41` and `%7E`, and the client keeps them.
-- **A lowercase escape:** .NET writes `%c3` as `%C3`, and the client keeps it.
+- **A lowercase escape of a non-ASCII character:** .NET writes `%c3%a9` as `%C3%A9`, and the client keeps it.
 - **A character that only one of them escapes:** examples are `|`, `{`, `}`, `^`, `` ` `` and, in a query, `'`.
 - **An empty query:** .NET keeps the `?` of `/orders?`, and the client drops it.
 

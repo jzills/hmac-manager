@@ -81,6 +81,9 @@ The reloader reports the policy set it loaded at startup and on every change at
 `Information` (events 1210 and 1211); a reload that fails keeps the previous
 set and says so at `Warning` (event 1212). See [logging](../logging/).
 
+A reload replaces the whole policy set.
+Policies that your code added to `IHmacPolicyCollection` are dropped, and ones that it removed come back if the configuration still lists them, so revoke a key in the configuration.
+
 An empty array, `"HmacManager": []`, removes every policy: all requests are then
 refused until a policy is added.
 A section that is missing altogether is different.

@@ -172,7 +172,7 @@ const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions):
     const isRaw = typeof body === "string" || (ArrayBuffer.isView(body) && "length" in body);
 
     // The body parsers of Express 4 leave an empty object where there was no body.
-    const isAbsent = body == null || (!isRaw && Object.keys(body).length === 0);
+    const isAbsent = body == null || (!isRaw && isEmptyObject(body));
     if (!isRaw && !isAbsent) {
         throw new Error("Pass the raw bytes of the body to fromNodeRequest, not a parsed one.");
     }
@@ -191,6 +191,11 @@ const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions):
     return hasBody;
 };
 
+const isEmptyObject = (value: object): boolean => {
+    const prototype = Object.getPrototypeOf(value);
+    return (prototype === Object.prototype || prototype === null) && Object.keys(value).length === 0;
+};
+
 /**
  * The path and query of a request target.
  *
@@ -205,16 +210,17 @@ const getPathAndQuery = (target: string, origin: string): string => {
     // The absolute form, `GET http://host/path`, which a server must accept. Only what follows
     // the origin is taken, so the origin has one source whichever form arrived. The host has to
     // be the same one, because the application can read this one from the request's `url`.
-    const absolute = /^https?:\/\/[^/?#\\]*(.*)$/i.exec(target);
-    if (absolute !== null) {
-        if (new URL(target).hostname !== new URL(origin).hostname) {
-            throw new Error("The request target names a host other than the one the request was sent to.");
-        }
-
-        return absolute[1].startsWith("/") ? absolute[1] : `/${absolute[1]}`;
+    // One with no host at all is refused, because `URL` takes the first path segment for it.
+    const absolute = /^https?:\/\/[^/?#\\]+(.*)$/i.exec(target);
+    if (absolute === null) {
+        throw new Error("The request target is neither a path nor an http or https URL.");
     }
 
-    return `/${target}`;
+    if (new URL(target).host !== new URL(origin).host) {
+        throw new Error("The request target names a host other than the one the request was sent to.");
+    }
+
+    return absolute[1].startsWith("/") ? absolute[1] : `/${absolute[1]}`;
 };
 
 /**
@@ -267,7 +273,7 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
     const authority = header(":authority");
     const hostHeader = header("host");
     if (forwardedHost === undefined && authority !== undefined && hostHeader !== undefined &&
-        authority.toLowerCase() !== hostHeader.toLowerCase()) {
+        withoutDefaultPort(authority, protocol) !== withoutDefaultPort(hostHeader, protocol)) {
         throw new Error("The request's :authority and Host header name different hosts.");
     }
 
@@ -278,13 +284,16 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
             "Cannot determine the request origin: no Host header. Pass baseUrl to fromNodeRequest.");
     }
 
-    // `URL` would read past these, or decode them, to a host other than the one in the header,
+    // `URL` would read past these, or map or decode them, to a host other than the one in the header,
     // which is the one the application sees.
-    if (!/^https?$/i.test(protocol) || /[\s/\\?#@%,]/.test(host)) {
+    if (!/^https?$/i.test(protocol) || /[^\x21-\x7e]|[/\\?#@%,]/.test(host)) {
         throw new Error("Cannot determine the request origin: the Host header does not hold a host.");
     }
 
     return `${protocol}://${host}`;
 };
+
+const withoutDefaultPort = (host: string, protocol: string): string =>
+    host.toLowerCase().replace(protocol.toLowerCase() === "https" ? /:443$/ : /:80$/, "");
 
 export default fromNodeRequest;

@@ -67,6 +67,22 @@ public class Test_HmacPolicyCollectionReloader
     }
 
     [Test]
+    public void EveryRegistration_HasItsReloaderHosted()
+    {
+        File.WriteAllText(Path, BuildJson(("PolicyA", GuidA, "key-a-v1")));
+        var section = new ConfigurationBuilder().AddJsonFile(Path, optional: false, reloadOnChange: false).Build()
+            .GetSection("HmacManager");
+
+        var services = new ServiceCollection().AddLogging();
+        services.AddHmacManager(section);
+        services.AddAuthentication().AddHmac(section);
+
+        // The last policy set registered is the live one, so its failed reloads have to be logged.
+        var hosted = services.BuildServiceProvider().GetServices<Microsoft.Extensions.Hosting.IHostedService>();
+        Assert.That(hosted.OfType<HmacManager.Mvc.Extensions.Internal.HmacPolicyCollectionReloader>().Count(), Is.EqualTo(2));
+    }
+
+    [Test]
     public void Reload_AddsNewAndReplacesChangedAndRemovesMissingPolicies()
     {
         var (policies, root) = Build(BuildJson((("PolicyA", GuidA, "key-a-v1"))));

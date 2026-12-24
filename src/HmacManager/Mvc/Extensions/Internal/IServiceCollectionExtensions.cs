@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using HmacManager.Caching;
@@ -42,7 +43,9 @@ internal static class IServiceCollectionExtensions
         var policyOptions = options.GetPolicyCollectionOptions();
         if (!policyOptions.IsScopedPoliciesEnabled)
         {
-            services.AddHostedService(provider => new DistributedNonceCacheFallbackCheck(
+            // Not AddHostedService, which keeps only the first of a type: with two registrations the
+            // last policy set is the live one.
+            services.AddSingleton<IHostedService>(provider => new DistributedNonceCacheFallbackCheck(
                 services,
                 provider,
                 policyOptions.Policies,
