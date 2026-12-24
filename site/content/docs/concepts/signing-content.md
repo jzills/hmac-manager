@@ -18,7 +18,7 @@ A field that does not apply is an empty line.
 | --- | --- |
 | Marker | `hmac-manager-2` |
 | Method | `GET`, `POST`, … |
-| Path and query | `/orders?page=2` |
+| Path and query | `/orders?page=2`, percent-encoded as [described below](#path-and-query) |
 | Authority | `api.example.com`, with the port if it is not the default |
 | Date requested | Unix time in **milliseconds** |
 | Nonce | a GUID generated per request, canonical **lowercase** |
@@ -53,6 +53,19 @@ Two different requests therefore never share the same content.
 
 A header sent more than once is signed as all of its values joined with `, `, which is how `HttpClient` and `fetch` send them.
 The .NET library joins `User-Agent` with a space and `Cookie` with `; ` instead, as `HttpClient` does.
+
+### Path and query
+
+URL parsers disagree about which characters to percent-encode, so format 2 signs one spelling of each path and query:
+
+- An escape of a letter, a digit, `-`, `.`, `_` or `~` is decoded, so `%7E` is signed as `~`.
+- Any other escape stays, with its hex digits in uppercase.
+- Letters, digits and ``-._~/?:@!$&()*+,;=`` are signed as they are, and every other character is percent-encoded.
+- A `?` with nothing after it is dropped.
+
+The verifier checks the path that your application routes on, and never one that it would resolve to.
+A request sent with a backslash, a fragment or whitespace in its path is refused, because a client resolves those before it signs.
+So is one sent with a dot segment, unless the server has already resolved it, as Kestrel does, and your application routes on the result.
 
 ## The earlier format
 
@@ -199,22 +212,19 @@ entirely — the handler signs after the `BaseAddress` has been applied.
 | Clock skew past the replay window, or a signer whose clock [runs ahead](../nonce-and-replay/#when-a-clients-clock-runs-fast) | rejected as expired, not as a mismatch |
 | Different algorithms on each side | mismatch on every request |
 | A scheme header added *after* signing | mismatch, or a signing failure |
-| A percent-encoded unreserved character in the path (`%41` for `A`) | mismatch on that request only |
-| A URL ending in a bare `?` with no query | mismatch on that request only |
+| In format 1, a URL that .NET and the browser [escape differently](#urls-in-format-1) | mismatch on that request only |
 
-The path/query pair is where .NET and the browser disagree in ways that are
-narrow enough to document rather than fix, since normalizing either side
-changes the wire format for a case nobody is deliberately relying on:
+### URLs in format 1
 
-- **Percent-encoded unreserved characters.** `Uri.PathAndQuery` unescapes the
-  RFC 3986 §2.3 unreserved set (`A-Za-z0-9-._~`) — `/api/%41%42C` becomes
-  `/api/ABC` — while the WHATWG `URL` parser's `pathname` leaves it as given.
-  `%2F` and `%20` are unaffected; only unreserved-set escapes differ.
-- **A trailing `?` with an empty query.** `Uri.PathAndQuery` keeps the
-  delimiter for `https://api.example.com/orders?`, but `URL.search` is `""`
-  when the query is empty, so the TypeScript builder drops it. Some
-  query-string builders emit a trailing `?` for an empty parameter map —
-  avoid that shape if you sign from the browser.
+Format 1 signs the path and query as each platform's URL parser writes them, and .NET and the TypeScript client write some characters differently.
+A request between the two is refused when its URL has any of these:
+
+- **An escape of an unreserved character:** .NET decodes `%41` and `%7E`, and the client keeps them.
+- **A lowercase escape of a non-ASCII character:** .NET writes `%c3%a9` as `%C3%A9`, and the client keeps it.
+- **A character that only one of them escapes:** examples are `|`, `{`, `}`, `^`, `` ` `` and, in a query, `'`.
+- **An empty query:** .NET keeps the `?` of `/orders?`, and the client drops it.
+
+Format 2 signs all of them the same way on both.
 
 To see the two strings side by side, turn `Trace` on for the `HmacManager`
 category on both ends and compare event 1002 (signer) with event 1105

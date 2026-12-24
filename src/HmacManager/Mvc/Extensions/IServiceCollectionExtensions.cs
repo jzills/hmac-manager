@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using HmacManager.Caching;
 using HmacManager.Mvc.Extensions.Internal;
@@ -94,8 +95,9 @@ public static class IServiceCollectionExtensions
 
         // The reloader is already watching — see HmacPolicyCollectionReloader.UseLogger for why it
         // has to be. Registering it as a hosted service is how it gets a real logger, and how it
-        // gets to report the live policy set once the host is up.
-        services.AddHostedService(provider =>
+        // gets to report the live policy set once the host is up. Not AddHostedService, which keeps
+        // only the first of a type: with two registrations the last policy set is the live one.
+        services.AddSingleton<IHostedService>(provider =>
             reloader.UseLogger(provider.GetRequiredService<ILogger<HmacPolicyCollectionReloader>>()));
 
         return services;

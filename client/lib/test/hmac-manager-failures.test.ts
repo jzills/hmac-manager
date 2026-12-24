@@ -29,6 +29,15 @@ test("HmacManager_Verify_Refuses_Rather_Than_Throws_When_The_Nonce_Store_Fails",
     assert.equal(result.error, unreachable);
 });
 
+test("HmacManagerFactory_Verify_Refuses_Rather_Than_Throws_When_A_Policy_Is_Unusable", async () => {
+    const factory = new HmacManagerFactory([{ ...policy, schemes: [null as never] }]);
+    const result = await factory.verify(new Request("https://localhost/api", {
+        headers: { "Hmac-Policy": "Policy", "Hmac-Scheme": "Scheme" }
+    }));
+
+    assert.equal(result.reason, "verification-error");
+});
+
 test("HmacManager_Sign_Fails_When_The_Request_Has_Credentials_Of_Another_Scheme", async () => {
     const request = new Request("https://localhost/api", { headers: { Authorization: "Bearer token" } });
     const result = await new HmacManager(policy).sign(request);

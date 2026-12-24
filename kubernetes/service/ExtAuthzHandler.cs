@@ -1,7 +1,10 @@
+using HmacManager.Components;
 using HmacManager.Diagnostics;
 using HmacManager.Exceptions;
+using HmacManager.Features;
 using HmacManager.Kubernetes.Diagnostics;
 using HmacManager.Mvc;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace HmacManager.Kubernetes;
@@ -43,8 +46,27 @@ internal class ExtAuthzHandler(
             }
 
             var scheme = ctx.Request.Headers["x-forwarded-proto"].FirstOrDefault() ?? ctx.Request.Scheme;
-            var host   = ctx.Request.Host.Value;
-            var uri    = new Uri($"{scheme}://{host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}");
+
+            // The target exactly as Envoy forwards it, not the decoded Path: the application behind
+            // Envoy receives this, and may route two spellings of the same decoded path differently.
+            // Kestrel always has it; an in-memory test server does not.
+            var target = ctx.Features.Get<IHttpRequestFeature>()?.RawTarget;
+            if (string.IsNullOrEmpty(target))
+            {
+                target = HttpRequestMessageFeature.GetEncodedPath(ctx) + ctx.Request.QueryString;
+            }
+
+            Uri uri;
+            try
+            {
+                uri = RequestTarget.CreateUri(scheme, RequestTarget.GetHost(ctx.Request), target);
+            }
+            catch (BadHeaderFormatException)
+            {
+                // Nothing else counts it: the provider has already accepted the headers.
+                HmacMetrics.VerificationRefused(HmacMetrics.VerificationOutcome.InvalidHeaders, authContext.Policy?.Name);
+                throw;
+            }
 
             var httpRequest = new HttpRequestMessage(new HttpMethod(ctx.Request.Method), uri);
 

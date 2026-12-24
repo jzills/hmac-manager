@@ -1,4 +1,5 @@
 import { createUnusableRequest } from "./unusable-requests";
+import { isFaithfulTarget } from "../utilities/request-target";
 
 /**
  * The parts of a Node `IncomingMessage` this adapter reads.
@@ -93,7 +94,8 @@ export type FromNodeRequestOptions = {
  *
  * Never throws for anything the caller of the server controls. A request that cannot be
  * verified — a method `Request` refuses, a target or `Host` that does not form a URL, a
- * body on a GET or HEAD — comes back as a stand-in that `verify` rejects with
+ * target that `URL` would resolve to a different path, an absolute target that names another
+ * host, a body on a GET or HEAD — comes back as a stand-in that `verify` rejects with
  * `request-malformed`, because an exception here would escape `verify`'s own handling and
  * could end the process. A `baseUrl` that is not a URL does throw: that is the server's
  * own configuration.
@@ -121,7 +123,12 @@ const toRequest = (
     baseOrigin: string | undefined
 ): Request => {
     const origin = baseOrigin ?? new URL(getOrigin(request, options)).origin;
-    const url = new URL(`${origin}${getPathAndQuery(request.url ?? "/")}`);
+    const target = getPathAndQuery(request.url ?? "/", origin);
+    if (!isFaithfulTarget(target)) {
+        throw new Error("The request target is not one a client sends, so it cannot be verified.");
+    }
+
+    const url = new URL(`${origin}${target}`);
     const method = request.method ?? "GET";
 
     const headers = new Headers();
@@ -165,7 +172,7 @@ const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions):
     const isRaw = typeof body === "string" || (ArrayBuffer.isView(body) && "length" in body);
 
     // The body parsers of Express 4 leave an empty object where there was no body.
-    const isAbsent = body == null || (!isRaw && Object.keys(body).length === 0);
+    const isAbsent = body == null || (!isRaw && isEmptyObject(body));
     if (!isRaw && !isAbsent) {
         throw new Error("Pass the raw bytes of the body to fromNodeRequest, not a parsed one.");
     }
@@ -184,25 +191,36 @@ const getHasBody = (request: NodeRequestLike, { body }: FromNodeRequestOptions):
     return hasBody;
 };
 
+const isEmptyObject = (value: object): boolean => {
+    const prototype = Object.getPrototypeOf(value);
+    return (prototype === Object.prototype || prototype === null) && Object.keys(value).length === 0;
+};
+
 /**
  * The path and query of a request target.
  *
  * Appended to the origin rather than resolved against it: a target of `//a/b` is a path
  * here, and is what the application routes on, but resolves as the host `a`.
  */
-const getPathAndQuery = (target: string): string => {
+const getPathAndQuery = (target: string, origin: string): string => {
     if (target.startsWith("/")) {
         return target;
     }
 
-    // The absolute form, `GET http://host/path`, which a server must accept. Only the path
-    // is taken, so the origin has one source whichever form arrived.
-    if (/^https?:\/\//i.test(target)) {
-        const { pathname, search } = new URL(target);
-        return `${pathname}${search}`;
+    // The absolute form, `GET http://host/path`, which a server must accept. Only what follows
+    // the origin is taken, so the origin has one source whichever form arrived. The host has to
+    // be the same one, because the application can read this one from the request's `url`.
+    // One with no host at all is refused, because `URL` takes the first path segment for it.
+    const absolute = /^https?:\/\/[^/?#\\]+(.*)$/i.exec(target);
+    if (absolute === null) {
+        throw new Error("The request target is neither a path nor an http or https URL.");
     }
 
-    return `/${target}`;
+    if (new URL(target).host !== new URL(origin).host) {
+        throw new Error("The request target names a host other than the one the request was sent to.");
+    }
+
+    return absolute[1].startsWith("/") ? absolute[1] : `/${absolute[1]}`;
 };
 
 /**
@@ -232,12 +250,12 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
      * matters for something else shaped like an IncomingMessage, where getting it wrong
      * would surface as "no Host header" on a request that plainly has one.
      */
-    const header = (name: string): string | undefined => {
+    const header = (name: string, isList = false): string | undefined => {
         const entry = Object.entries(request.headers)
             .find(([key]) => key.toLowerCase() === name);
 
         const value = Array.isArray(entry?.[1]) ? entry?.[1][0] : entry?.[1];
-        return value === undefined ? undefined : value.split(",")[0].trim();
+        return isList ? value?.split(",")[0].trim() : value;
     };
 
     // `encrypted` is present on a TLSSocket and absent otherwise, which is the only
@@ -245,17 +263,17 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
     // IncomingMessage always has a socket, but this accepts anything shaped like one.
     const isEncrypted = (request.socket as { encrypted?: boolean } | undefined)?.encrypted === true;
 
-    const protocol = (options.trustProxy === true ? header("x-forwarded-proto") : undefined) ??
+    const protocol = (options.trustProxy === true ? header("x-forwarded-proto", true) : undefined) ??
         (isEncrypted ? "https" : "http");
 
-    const forwardedHost = options.trustProxy === true ? header("x-forwarded-host") : undefined;
+    const forwardedHost = options.trustProxy === true ? header("x-forwarded-host", true) : undefined;
 
     // HTTP/2 names the host in `:authority`, and may carry a Host header as well. The application
     // can read either one, so they have to agree.
     const authority = header(":authority");
     const hostHeader = header("host");
     if (forwardedHost === undefined && authority !== undefined && hostHeader !== undefined &&
-        authority.toLowerCase() !== hostHeader.toLowerCase()) {
+        withoutDefaultPort(authority, protocol) !== withoutDefaultPort(hostHeader, protocol)) {
         throw new Error("The request's :authority and Host header name different hosts.");
     }
 
@@ -266,7 +284,16 @@ const getOrigin = (request: NodeRequestLike, options: FromNodeRequestOptions): s
             "Cannot determine the request origin: no Host header. Pass baseUrl to fromNodeRequest.");
     }
 
+    // `URL` would read past these, or map or decode them, to a host other than the one in the header,
+    // which is the one the application sees.
+    if (!/^https?$/i.test(protocol) || /[^\x21-\x7e]|[/\\?#@%,]/.test(host)) {
+        throw new Error("Cannot determine the request origin: the Host header does not hold a host.");
+    }
+
     return `${protocol}://${host}`;
 };
+
+const withoutDefaultPort = (host: string, protocol: string): string =>
+    host.toLowerCase().replace(protocol.toLowerCase() === "https" ? /:443$/ : /:80$/, "");
 
 export default fromNodeRequest;
