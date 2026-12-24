@@ -2257,6 +2257,7 @@ Secrets for exactly this reason.&lt;/p&gt;
 &lt;h2&gt;Reloading&lt;span class="hx:absolute hx:-mt-20" id="reloading"&gt;&lt;/span&gt;
 &lt;a href="#reloading" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Configuration providers that support reload (the JSON provider does, with
 &lt;code&gt;reloadOnChange&lt;/code&gt;) propagate changes to the live policy set without a restart.
+Before v3.0.0, only &lt;code&gt;AddHmacManager&lt;/code&gt; did this: policies registered with &lt;code&gt;AddHmac&lt;/code&gt; stayed as they were at startup.
 The reloader reports the policy set it loaded at startup and on every change at
 &lt;code&gt;Information&lt;/code&gt; (events 1210 and 1211); a reload that fails keeps the previous
 set and says so at &lt;code&gt;Warning&lt;/code&gt; (event 1212). See &lt;a href="../logging/"&gt;logging&lt;/a&gt;.&lt;/p&gt;
@@ -5079,8 +5080,7 @@ tight — four custom headers become one.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;This has to be enabled on &lt;strong&gt;both&lt;/strong&gt; sides. A signer that consolidates and a
 verifier that does not will fail on every request: the verifier looks for
-&lt;code&gt;Hmac-Policy&lt;/code&gt;, finds nothing, and treats the request as unsigned rather than as
-invalid.&lt;/p&gt;
+&lt;code&gt;Hmac-Policy&lt;/code&gt;, finds nothing, and refuses the request.&lt;/p&gt;
 &lt;/div&gt;
 &lt;p&gt;The TypeScript client takes it as the second constructor argument:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
@@ -5529,7 +5529,7 @@ included. A policy whose type is missing from it is not verified, and is
 reported at &lt;code&gt;Warning&lt;/code&gt; (event 1201).&lt;/p&gt;
 &lt;/div&gt;
 &lt;p&gt;Outside dependency injection, pass a &lt;code&gt;NonceCacheCollection&lt;/code&gt; to
-&lt;code&gt;HmacManagerFactory&lt;/code&gt;, or a single cache to the &lt;code&gt;HmacManager&lt;/code&gt; constructor.&lt;/p&gt;
+&lt;code&gt;HmacManagerFactory&lt;/code&gt;.&lt;/p&gt;
 &lt;h2&gt;Migrating from &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt;&lt;span class="hx:absolute hx:-mt-20" id="migrating-from-setasync-and-containsasync"&gt;&lt;/span&gt;
 &lt;a href="#migrating-from-setasync-and-containsasync" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Version 3.0.0 removed &lt;code&gt;SetAsync&lt;/code&gt; and &lt;code&gt;ContainsAsync&lt;/code&gt; from &lt;code&gt;INonceCache&lt;/code&gt;, and &lt;code&gt;TryAddAsync&lt;/code&gt; no longer has a default.
 A cache that implements only the old members does not compile against it.&lt;/p&gt;

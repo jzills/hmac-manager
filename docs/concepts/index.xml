@@ -881,8 +881,7 @@ tight — four custom headers become one.&lt;/p&gt;
 &lt;div class="hm-note hm-note--warn"&gt;
 &lt;p&gt;This has to be enabled on &lt;strong&gt;both&lt;/strong&gt; sides. A signer that consolidates and a
 verifier that does not will fail on every request: the verifier looks for
-&lt;code&gt;Hmac-Policy&lt;/code&gt;, finds nothing, and treats the request as unsigned rather than as
-invalid.&lt;/p&gt;
+&lt;code&gt;Hmac-Policy&lt;/code&gt;, finds nothing, and refuses the request.&lt;/p&gt;
 &lt;/div&gt;
 &lt;p&gt;The TypeScript client takes it as the second constructor argument:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
