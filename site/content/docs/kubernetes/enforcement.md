@@ -20,7 +20,7 @@ after install; the manual equivalent:
 ```bash
 kubectl patch configmap istio -n istio-system --type merge -p '{
   "data": {
-    "mesh": "extensionProviders:\n- name: hmac-manager\n  envoyExtAuthzHttp:\n    service: hmac-manager.hmac-system.svc.cluster.local\n    port: 8080\n    includeRequestHeadersInCheck:\n      - authorization\n      - hmac-policy\n      - hmac-nonce\n      - hmac-daterequested\n    withRequestBody:\n      maxRequestBytes: 8192\n      allowPartialMessage: false\n"
+    "mesh": "extensionProviders:\n- name: hmac-manager\n  envoyExtAuthzHttp:\n    service: hmac-manager.hmac-system.svc.cluster.local\n    port: 8080\n    includeRequestHeadersInCheck:\n      - authorization\n      - hmac-policy\n      - hmac-scheme\n      - hmac-nonce\n      - hmac-daterequested\n    withRequestBody:\n      maxRequestBytes: 8192\n      allowPartialMessage: false\n"
   }
 }'
 kubectl rollout restart deployment/istiod -n istio-system
@@ -31,7 +31,13 @@ verifier — without them it cannot rebuild the
 [signing content](../../concepts/signing-content/). `withRequestBody` is what
 lets it hash the body; `maxRequestBytes` bounds how large a body it will read,
 and `allowPartialMessage: false` means a body over that limit is rejected
-rather than hashed incompletely, which would fail verification anyway.
+rather than hashed incompletely.
+The service refuses a request that Envoy marks as cut short, so setting it to `true` does not let larger bodies through.
+
+If a policy has [schemes](../../concepts/schemes/), add every header they sign,
+in lowercase.
+The script in `NOTES.txt` already includes the ones from `values.policies`, but
+not those of an `HmacPolicy` that you create with `kubectl`.
 
 {{% hm-note kind="warn" %}}
 This patch replaces the `mesh` key. If your cluster already has MeshConfig

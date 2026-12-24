@@ -5,8 +5,13 @@ import dts from "vite-plugin-dts";
 export default defineConfig({
     plugins: [
         dts({
-            outDir: "dist",
-            rollupTypes: true
+            // Each format writes the extension into its relative imports. Without one they do not
+            // resolve under `nodenext`, and every type behind them silently becomes `any`. A
+            // CommonJS consumer needs declarations of its own, or its types are read as ESM.
+            outDirs: [
+                { dir: "dist", moduleFormat: "esm" },
+                { dir: "dist/cjs", moduleFormat: "cjs" }
+            ]
         }),
     ],
     build: {

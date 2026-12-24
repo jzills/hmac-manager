@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using HmacManager.Caching;
 using HmacManager.Mvc.Extensions.Internal;
+using HmacManager.Policies;
 
 namespace HmacManager.Mvc.Extensions;
 
@@ -52,15 +54,50 @@ public static class IServiceCollectionExtensions
         IConfigurationSection configurationSection
     )
     {
-        var policies = new ReloadableHmacPolicyCollection(configurationSection.GetPolicySection());
+        return services.AddReloadableHmacManager(configurationSection, configurationSection.GetPolicySectionOrEmpty());
+    }
+
+    /// <summary>
+    /// Registers HmacManager over a section that need not exist yet, for a host whose policies are
+    /// written by something else and may arrive after it starts. Until they do, no policy resolves
+    /// and every request is refused.
+    /// </summary>
+    /// <param name="services">The <see cref="IServiceCollection"/>.</param>
+    /// <param name="configurationSection">The section to load policies from and to watch.</param>
+    /// <returns>The <see cref="IServiceCollection"/>, for chaining.</returns>
+    /// <remarks>
+    /// Internal, for the ext-authz service. For an application a missing section is almost always a
+    /// mistyped name, so <see cref="AddHmacManager(IServiceCollection, IConfigurationSection)"/>
+    /// fails at startup instead.
+    /// </remarks>
+    internal static IServiceCollection AddHmacManagerWithOptionalPolicies(
+        this IServiceCollection services,
+        IConfigurationSection configurationSection
+    )
+    {
+        var isPresent = configurationSection.Value is not null || configurationSection.GetChildren().Any();
+
+        return services.AddReloadableHmacManager(
+            configurationSection,
+            isPresent ? configurationSection.GetPolicySectionOrEmpty() : new HmacPolicyCollection());
+    }
+
+    private static IServiceCollection AddReloadableHmacManager(
+        this IServiceCollection services,
+        IConfigurationSection configurationSection,
+        HmacPolicyCollection initialPolicies
+    )
+    {
+        var policies = new ReloadableHmacPolicyCollection(initialPolicies);
         var reloader = new HmacPolicyCollectionReloader(configurationSection, policies);
 
         services.AddHmacManager(new HmacManagerOptions(policies));
 
         // The reloader is already watching — see HmacPolicyCollectionReloader.UseLogger for why it
         // has to be. Registering it as a hosted service is how it gets a real logger, and how it
-        // gets to report the live policy set once the host is up.
-        services.AddHostedService(provider =>
+        // gets to report the live policy set once the host is up. Not AddHostedService, which keeps
+        // only the first of a type: with two registrations the last policy set is the live one.
+        services.AddSingleton<IHostedService>(provider =>
             reloader.UseLogger(provider.GetRequiredService<ILogger<HmacPolicyCollectionReloader>>()));
 
         return services;

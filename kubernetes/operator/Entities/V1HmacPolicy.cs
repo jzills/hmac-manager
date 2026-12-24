@@ -29,6 +29,14 @@ public sealed class V1HmacPolicy : CustomKubernetesEntity<V1HmacPolicy.PolicySpe
 
         public NonceSpec Nonce { get; set; } = new();
 
+        /// <summary>How far ahead of the verifier's clock a request may be dated, in seconds.</summary>
+        [JsonConverter(typeof(ClampedInt64Converter))]
+        public long ClockSkewInSeconds { get; set; }
+
+        /// <summary>The oldest signing format accepted, 1 or 2.</summary>
+        [JsonConverter(typeof(ClampedInt64Converter))]
+        public long MinimumSigningFormat { get; set; } = 1;
+
         public List<SchemeSpec> Schemes { get; set; } = new();
     }
 
@@ -62,7 +70,8 @@ public sealed class V1HmacPolicy : CustomKubernetesEntity<V1HmacPolicy.PolicySpe
 
     public sealed class NonceSpec
     {
-        public int MaxAgeInSeconds { get; set; } = 60;
+        [JsonConverter(typeof(ClampedInt64Converter))]
+        public long MaxAgeInSeconds { get; set; } = 60;
     }
 
     public sealed class SchemeSpec

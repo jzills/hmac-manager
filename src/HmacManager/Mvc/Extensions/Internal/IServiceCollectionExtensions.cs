@@ -3,9 +3,11 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using HmacManager.Caching;
+using HmacManager.Caching.Memory;
 using HmacManager.Common;
 using HmacManager.Components;
 using HmacManager.Policies;
@@ -41,7 +43,9 @@ internal static class IServiceCollectionExtensions
         var policyOptions = options.GetPolicyCollectionOptions();
         if (!policyOptions.IsScopedPoliciesEnabled)
         {
-            services.AddHostedService(provider => new DistributedNonceCacheFallbackCheck(
+            // Not AddHostedService, which keeps only the first of a type: with two registrations the
+            // last policy set is the live one.
+            services.AddSingleton<IHostedService>(provider => new DistributedNonceCacheFallbackCheck(
                 services,
                 provider,
                 policyOptions.Policies,
@@ -87,7 +91,9 @@ internal static class IServiceCollectionExtensions
     /// <returns>The <see cref="IServiceCollection"/> with the added cache services.</returns>
     internal static IServiceCollection AddCacheCollection(this IServiceCollection services)
     {
+        // Not used for nonces, but applications may have come to rely on it being registered.
         services.TryAddSingleton<IMemoryCache, MemoryCache>();
+        services.TryAddSingleton<NonceMemoryStore>();
         services.TryAddSingleton<IDistributedCache, MemoryDistributedCache>();
 
         return services.AddScoped<IComponentCollection<INonceCache>, NonceCacheCollection>(CacheCollectionFactory);

@@ -8,21 +8,14 @@ Banner.Print();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load the chart-generated policy config mounted at a well-known path.
-// optional: true so the app starts normally outside Kubernetes.
-// reloadOnChange: true lets HmacManager pick up edits (e.g. a rotated key) without
-// a pod restart — see HmacPolicyCollectionReloader in the HmacManager library.
-// Private keys are never written to this file — they arrive via a separate mounted
-// Secret volume, read below via AddKeyPerFile, so ordering is not a concern.
-builder.Configuration.AddJsonFile("/etc/hmac-manager/config.json", optional: true, reloadOnChange: true);
+// The policies the operator publishes, mounted at a well-known path. Absent outside Kubernetes, and
+// reloaded when they change (a rotated key, say) without a pod restart: see
+// HmacPolicyCollectionReloader in the HmacManager library.
+builder.Configuration.AddPolicies("/etc/hmac-manager");
 
-// Private keys, one file per policy, named to match the "HmacManager:{i}:Keys:PrivateKey"
-// config path (KeyPerFile's default "__" section delimiter, mirroring the JSON structure
-// above). Mounted from a projected Secret volume so, like config.json, it can be watched
-// and reloaded — see kubernetes/chart/templates/deployment.yaml.
-builder.Configuration.AddKeyPerFile("/etc/hmac-manager/secrets", optional: true, reloadOnChange: true);
-
-builder.Services.AddHmacManager(builder.Configuration.GetSection("HmacManager"));
+// The operator may write them after this pod starts, and removes the last policy by writing
+// an empty list. Neither is a fault: with no policies the service runs and refuses every request.
+builder.Services.AddHmacManagerWithOptionalPolicies(builder.Configuration.GetSection("HmacManager"));
 
 // With a Redis connection string, policies on the Distributed nonce cache (every policy, when the
 // chart enables Redis) claim each nonce in Redis with one atomic SET NX, so of several copies of a
@@ -152,8 +145,9 @@ if (metricsEnabled)
 }
 
 // Catch-all: Envoy HTTP ext-authz forwards the original request's method and path
-// to the ext-authz service, so this must match any method and any path.
-app.MapFallback(async (HttpContext ctx, ExtAuthzHandler handler) =>
+// to the ext-authz service, so this must match any method and any path. The pattern is spelled
+// out because the default one leaves out paths that look like a file, such as /report.pdf.
+app.MapFallback("{*path}", async (HttpContext ctx, ExtAuthzHandler handler) =>
     await handler.CheckAsync(ctx));
 
 app.Run();

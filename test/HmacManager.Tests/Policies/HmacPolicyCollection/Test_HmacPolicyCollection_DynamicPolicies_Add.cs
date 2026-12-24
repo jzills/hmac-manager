@@ -12,6 +12,11 @@ namespace Unit.Tests.Policies;
 [TestFixture]
 public class Test_HmacPolicyCollection_DynamicPolicies_Add : TestServiceCollection
 {
+    // The fixture shares one collection, which refuses a second policy of the same name.
+    [TearDown]
+    public void TearDown() =>
+        ServiceProvider.GetRequiredService<IHmacPolicyCollection>().Remove("Cool_Dynamic_Policy");
+
     [Test]
     public void Test_AddPolicy_VerifyThrough_HmacPolicyCollection()
     {

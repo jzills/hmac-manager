@@ -42,4 +42,29 @@ internal static class IConfigurationSectionExtensions
             throw new ConfigurationErrorsException($"No policies could be bound from the configuration section: \"{configurationSection.Key}\"");
         }
     }
+
+    /// <summary>
+    /// Builds the policy set from a section that is allowed to hold none.
+    /// </summary>
+    /// <param name="configurationSection">The configuration section containing the policies.</param>
+    /// <returns>The policies, or an empty collection if the section is explicitly an empty array.</returns>
+    /// <exception cref="ConfigurationErrorsException">
+    /// Thrown when the section is missing, which is what a file that is briefly unreadable looks like
+    /// too, so it cannot be taken to mean that every policy was removed.
+    /// </exception>
+    internal static HmacPolicyCollection GetPolicySectionOrEmpty(this IConfigurationSection configurationSection) =>
+        configurationSection.IsExplicitlyEmpty()
+            ? new HmacPolicyCollection()
+            : configurationSection.GetPolicySection();
+
+    /// <summary>
+    /// Whether the section is present and holds nothing, as <c>"HmacManager": []</c> does.
+    /// </summary>
+    /// <remarks>
+    /// The JSON provider records an empty array as an empty string from .NET 10 on. On .NET 8 it
+    /// records <c>null</c>, which reads the same as a missing section, so there an empty array still
+    /// counts as missing.
+    /// </remarks>
+    private static bool IsExplicitlyEmpty(this IConfigurationSection configurationSection) =>
+        configurationSection.Value is { Length: 0 } && !configurationSection.GetChildren().Any();
 }

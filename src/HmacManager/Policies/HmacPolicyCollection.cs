@@ -51,6 +51,8 @@ public class HmacPolicyCollection : ComponentCollection<HmacPolicy>, IHmacPolicy
         {
             lock (_locker)
             {
+                ThrowIfExists(policy.Name!,
+                    $"A policy named \"{policy.Name}\" already exists. Remove it before adding its replacement.");
                 Add(policy.Name!, policy); 
             }
         }

@@ -101,6 +101,23 @@ Prefer `HmacManagerFactory.verify` unless the policy is already fixed: a manager
 constructed directly gets a nonce store of its own, and one that only ever sees
 its own requests detects no replays.
 
+Create one through `HmacManagerFactory` where you can, because the managers it creates share a nonce store.
+The constructor takes the policy itself:
+
+```ts
+new HmacManager(
+  policy: HmacPolicy,
+  scheme?: HmacScheme | null,
+  headerBuilder?: HmacHeaderBuilder,        // default individual headers
+  verification?: HmacVerificationOptions
+)
+
+type HmacVerificationOptions = {
+  headerParserFactory?: HmacHeaderParserFactory;  // default individual headers
+  nonceStore?: NonceStore;                        // default a store of its own
+};
+```
+
 ## HmacPolicy
 
 ```ts
@@ -112,6 +129,9 @@ type HmacPolicy = {
   signatureHashAlgorithm: HashAlgorithm;
   schemes: HmacScheme[];
   maxAgeInSeconds?: number;           // default 30, verification only
+  clockSkewInSeconds?: number;        // default 0, verification only
+  signingFormat?: 1 | 2;              // default 2, signing only
+  minimumSigningFormat?: 1 | 2;       // default 1, verification only
   signingContentAccessor?: SigningContentAccessor;
 };
 ```
@@ -127,9 +147,38 @@ the .NET side and there is no rendering of it to agree with.
 signing ignores it. It matches `Nonce.MaxAgeInSeconds` on the .NET side. The two
 ends do not have to agree, but the shorter of them decides.
 
+Set `clockSkewInSeconds` to accept requests dated up to that many seconds ahead of the verifier's clock.
+It matches `ClockSkewInSeconds` on the .NET side, and a negative value throws a `RangeError`.
+See [when a client's clock runs fast](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast).
+
+Set `signingFormat` to `1` for a verifier older than v3.0.0, and `minimumSigningFormat` to `2` once every signer uses format 2.
+Any other value throws a `RangeError`.
+See [moving to format 2](../../concepts/signing-content/#moving-to-format-2).
+
 `signingContentAccessor` replaces the default signing string, and matches
 [`UseSigningContentBuilder`](../../dotnet/custom-signing-content/) on the .NET
 side. Both ends must produce byte-identical strings.
+
+## SigningContentAccessor
+
+```ts
+type SigningContentAccessor = (context: SigningContentContext) => Promise<string>;
+
+type SigningContentContext = {
+  request: Request | null;
+  publicKey: string;
+  dateRequested: Date;
+  nonce: string;
+  policy: string;
+  scheme: string | null;
+  signedHeaderNames: string[];
+  signedHeaders: string[];       // the values, in the same order
+  contentHash: string | null;
+};
+```
+
+Set one as a policy's `signingContentAccessor` to replace the signed content.
+Signing and verifying fail if it returns an empty string.
 
 ## HmacScheme
 
@@ -180,10 +229,12 @@ type HmacVerificationResult = {
 };
 
 type HmacVerificationFailureReason =
+  | "request-malformed"
   | "headers-missing"
   | "headers-malformed"
   | "policy-not-found"
   | "expired"
+  | "signing-format-refused"
   | "replayed"
   | "signature-mismatch"
   | "verification-error";
@@ -203,9 +254,7 @@ signature covered, by name, and is present only on success.
 
 ```ts
 interface NonceStore {
-  tryAdd?(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
-  /** @deprecated */ has(nonce: string): Promise<boolean>;
-  /** @deprecated */ set(nonce: string, dateRequested: Date): Promise<void>;
+  tryAdd(nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean>;
 }
 ```
 
@@ -216,16 +265,14 @@ must claim atomically, and return `false` rather than store an entry whose
 expiry has already passed. A nonce whose window has closed never reaches the
 store at all, so a `false` is always reported as `replayed`.
 
-`has` and `set` are deprecated, and verification calls them only for a store
-without `tryAdd`: check-then-set, which is not atomic, with a TTL the store has
-to choose itself. The next major version makes `tryAdd` required and removes
-them; until then a store has to provide them, even as stubs.
+Version 3.0.0 removed the deprecated `has` and `set`, and made `tryAdd` required.
+A store that already implements `tryAdd` needs no change.
 
 The default `MemoryNonceStore` implements `tryAdd` atomically within one
 process:
 
 ```ts
-new MemoryNonceStore(maxAgeInSeconds?: number)   // window for the deprecated set; default 30
+new MemoryNonceStore()
 ```
 
 See [replay protection](../verifying-requests/#replay-protection) for a Redis
@@ -251,6 +298,12 @@ Pass `body` for any request that has one — the content hash is over the raw
 bytes, and a re-serialised parsed body does not reproduce them. See
 [Node, Express and friends](../verifying-requests/#node-express-and-friends).
 
+HTTP/2 requests from Node's compatibility API work the same way.
+
+A request that cannot be verified does not throw.
+It comes back as a stand-in that `verify` rejects with `request-malformed`.
+A `baseUrl` that is not a URL does throw.
+
 ## Hmac
 
 ```ts
@@ -261,6 +314,7 @@ type Hmac = {
   nonce: string;
   signingContent: string;
   signature: string;
+  signingFormat?: 1 | 2;  // absent with a signingContentAccessor
   signedHeaders: string[] | null;
 };
 ```

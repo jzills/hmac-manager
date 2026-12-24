@@ -48,7 +48,7 @@ createServer(async (request, response) => {
     const body = await readBody(request);
 
     const result = await verifier.verify(fromNodeRequest(request, {
-        body: body.length > 0 ? body : undefined
+        body
 
         // Behind an ingress that terminates TLS, add trustProxy: true — otherwise the
         // origin is rebuilt as http:// while the caller signed https://, and every

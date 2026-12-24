@@ -13,6 +13,11 @@ public abstract class ComponentCollection<TComponent>
     protected readonly IDictionary<string, TComponent> Components = 
         new Dictionary<string, TComponent>();
 
+    // Reads take it too: a policy collection is a singleton that can change while requests are
+    // verified. Not a ConcurrentDictionary, which has no stable order, and the order of a scheme's
+    // headers is part of the signature.
+    private readonly object _componentsLock = new();
+
     /// <summary>
     /// Adds a <typeparamref name="TComponent"/> to the collection stored at the key name.
     /// </summary>
@@ -20,9 +25,29 @@ public abstract class ComponentCollection<TComponent>
     /// <param name="component">A <typeparamref name="TComponent"/>.</param>
     protected void Add(string name, TComponent component)
     {
-        if (!Components.ContainsKey(name))
+        lock (_componentsLock)
         {
-            Components.Add(name, component);
+            if (!Components.ContainsKey(name))
+            {
+                Components.Add(name, component);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Throws if the collection already holds a component at the key name, for collections where
+    /// <see cref="Add"/> skipping it would hide a change that never took effect.
+    /// </summary>
+    /// <param name="name">A <c>string</c> representing the name of the component.</param>
+    /// <param name="message">The message to throw with.</param>
+    private protected void ThrowIfExists(string name, string message)
+    {
+        lock (_componentsLock)
+        {
+            if (Components.ContainsKey(name))
+            {
+                throw new ArgumentException(message);
+            }
         }
     }
 
@@ -34,7 +59,10 @@ public abstract class ComponentCollection<TComponent>
     {
         if (!string.IsNullOrWhiteSpace(name))
         {
-            Components.Remove(name);
+            lock (_componentsLock)
+            {
+                Components.Remove(name);
+            }
         }
     }
 
@@ -44,13 +72,21 @@ public abstract class ComponentCollection<TComponent>
     /// <param name="name">A <c>string</c> representing the name of the component.</param>
     public TComponent? Get(string name)
     {
-        Components.TryGetValue(name, out var value);
-        return value;
+        lock (_componentsLock)
+        {
+            Components.TryGetValue(name, out var value);
+            return value;
+        }
     }
 
     /// <summary>
     /// Gets the entire <typeparamref name="TComponent"/> collection.
     /// </summary>
-    public IReadOnlyCollection<TComponent> GetAll() => 
-        Components.Values.ToList().AsReadOnly();
+    public IReadOnlyCollection<TComponent> GetAll()
+    {
+        lock (_componentsLock)
+        {
+            return Components.Values.ToList().AsReadOnly();
+        }
+    }
 }

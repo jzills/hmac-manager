@@ -71,9 +71,9 @@ if (!result.isSuccess) {
 }
 ```
 
-`verify` never throws either. `result.reason` is one of `headers-missing`,
-`headers-malformed`, `policy-not-found`, `expired`, `replayed`,
-`signature-mismatch` or `verification-error` — only the last is a fault on your
+`verify` never throws either. `result.reason` is one of `request-malformed`,
+`headers-missing`, `headers-malformed`, `policy-not-found`, `expired`,
+`signing-format-refused`, `replayed`, `signature-mismatch` or `verification-error` — only the last is a fault on your
 side.
 
 Replayed nonces are rejected using an in-process store by default. **That is

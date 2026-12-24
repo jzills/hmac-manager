@@ -1,3 +1,5 @@
+import { SigningFormat } from "../utilities/signing-format";
+
 /**
  * Represents the HMAC data used for signing requests.
  */
@@ -24,8 +26,14 @@ type Hmac = {
     /** The list of headers included in the signature, or null if none. */
     signedHeaders: string[] | null;
     
-    /** The generated HMAC signature. */
+    /** The generated HMAC signature, as it is sent: in format 2 it starts with `2.`. */
     signature: string;
+
+    /**
+     * The layout of the signing content. Absent when the policy builds its own with a
+     * `signingContentAccessor`. A verifier can count the requests still in format 1.
+     */
+    signingFormat?: SigningFormat;
 }
 
 export default Hmac;

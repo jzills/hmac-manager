@@ -22,59 +22,14 @@ export default class MemoryNonceStore implements NonceStore {
     private readonly entries = new Map<string, number>();
 
     /**
-     * How long an entry recorded through the deprecated {@link set} is kept, in
-     * milliseconds. {@link tryAdd} is told each policy's window per call instead.
-     */
-    private readonly maxAgeInMilliseconds: number;
-
-    /**
-     * @param maxAgeInSeconds How long an entry recorded through the deprecated
-     * {@link set} is kept, dated from when the request was signed. Defaults to 30
-     * seconds, matching `Nonce.MaxAgeInSeconds` on the .NET side. Entries claimed with
-     * {@link tryAdd} use the window passed with them.
-     */
-    constructor(maxAgeInSeconds: number = 30) {
-        this.maxAgeInMilliseconds = maxAgeInSeconds * 1000;
-    }
-
-    /**
-     * @deprecated Use {@link tryAdd}. Removed in the next major version.
-     */
-    has = async (nonce: string): Promise<boolean> => {
-        const expiresAt = this.entries.get(nonce);
-        if (expiresAt === undefined) {
-            return false;
-        }
-
-        // Checked on read as well as swept on write, so an expired entry is never
-        // reported as a hit even if nothing has been written since it lapsed.
-        if (expiresAt <= Date.now()) {
-            this.entries.delete(nonce);
-            return false;
-        }
-
-        return true;
-    };
-
-    /**
-     * @deprecated Use {@link tryAdd}. Removed in the next major version.
-     */
-    set = async (nonce: string, dateRequested: Date): Promise<void> => {
-        this.record(nonce, dateRequested.getTime() + this.maxAgeInMilliseconds);
-    };
-
-    /**
      * Checks and records the nonce with no `await` in between, so no other call can
      * interleave on the event loop.
      *
      * @param maxAgeInSeconds The window of the policy the request was verified for.
-     * Optional only so a caller written against the two-argument form keeps compiling;
-     * without it, the constructor's window applies.
      */
-    tryAdd = async (nonce: string, dateRequested: Date, maxAgeInSeconds?: number): Promise<boolean> => {
+    tryAdd = async (nonce: string, dateRequested: Date, maxAgeInSeconds: number): Promise<boolean> => {
         const now = Date.now();
-        const expiresAt = dateRequested.getTime() +
-            (maxAgeInSeconds === undefined ? this.maxAgeInMilliseconds : maxAgeInSeconds * 1000);
+        const expiresAt = dateRequested.getTime() + maxAgeInSeconds * 1000;
         if (expiresAt <= now) {
             return false;
         }
@@ -115,7 +70,7 @@ export default class MemoryNonceStore implements NonceStore {
      * place, and so does an entry from a policy with a shorter window than its
      * neighbours. Either way the sweep stops early and the entry waits for a later pass,
      * held no longer than the longest window in use — and it is never reported as a hit
-     * meanwhile, because every read re-checks the expiry.
+     * meanwhile, because every claim re-checks the expiry.
      */
     private evictExpired(): void {
         const now = Date.now();

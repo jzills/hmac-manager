@@ -68,6 +68,10 @@ public class Test_SigningContentParity
         {
             request.Content = new StringContent(testCase.Body, Encoding.UTF8);
         }
+        else if (testCase.BodyBase64 is not null)
+        {
+            request.Content = new ByteArrayContent(Convert.FromBase64String(testCase.BodyBase64));
+        }
 
         foreach (var headerValue in testCase.HeaderValues)
         {
@@ -80,9 +84,15 @@ public class Test_SigningContentParity
 
         var signingContent = await provider.ComputeSigningContentAsync(
             request,
-            DateTimeOffset.FromUnixTimeMilliseconds(testCase.DateRequestedMs),
-            Guid.Parse(testCase.Nonce),
-            headerValues);
+            new HmacPartial
+            {
+                Policy = testCase.Policy,
+                Scheme = testCase.Scheme,
+                DateRequested = DateTimeOffset.FromUnixTimeMilliseconds(testCase.DateRequestedMs),
+                Nonce = Guid.Parse(testCase.Nonce),
+                HeaderValues = headerValues,
+                SigningFormat = testCase.SigningFormat
+            });
 
         return (signingContent, await provider.ComputeSignatureAsync(signingContent));
     }
@@ -113,6 +123,9 @@ public class Test_SigningContentParity
     {
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
+        public int SigningFormat { get; set; } = 1;
+        public string Policy { get; set; } = string.Empty;
+        public string? Scheme { get; set; }
         public string Method { get; set; } = string.Empty;
         public string Url { get; set; } = string.Empty;
         public long DateRequestedMs { get; set; }
@@ -122,6 +135,7 @@ public class Test_SigningContentParity
         public string ContentHashAlgorithm { get; set; } = string.Empty;
         public string SignatureHashAlgorithm { get; set; } = string.Empty;
         public string? Body { get; set; }
+        public string? BodyBase64 { get; set; }
         public List<ParityHeaderValue> HeaderValues { get; set; } = [];
         public string SigningContent { get; set; } = string.Empty;
         public string Signature { get; set; } = string.Empty;

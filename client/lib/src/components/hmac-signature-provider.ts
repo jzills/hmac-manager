@@ -1,8 +1,11 @@
 import SignatureBuilder from "../builders/signature-builder"
 import SigningContentBuilder from "../builders/signing-content-builder"
+import SigningContentBuilderAccessor from "../builders/signing-content-builder-accessor";
+import SigningContentBuilderVersion2 from "../builders/signing-content-builder-version-2";
 import HashAlgorithm from "../hash-algorithm";
 import HmacSignature from "./hmac-signature";
 import { computeContentHash } from "../utilities/hmac-utilities";
+import { labelSignature, SigningFormat } from "../utilities/signing-format";
 
 /**
  * The canonical 8-4-4-4-12 hexadecimal GUID form, matched case-insensitively.
@@ -67,6 +70,9 @@ export default class HmacSignatureProvider {
 
     private readonly signingContentBuilder: SigningContentBuilder;
 
+    /** The policy and scheme requests are signed under, which format 2 signs. */
+    private readonly names: { policy: string, scheme: string | null };
+
     /**
      * Initializes a new instance of HmacSignatureProvider.
      * @param publicKey - The public key used for signature generation. A canonical GUID
@@ -75,6 +81,8 @@ export default class HmacSignatureProvider {
      * @param signedHeaders - An array of headers to be signed. Defaults to an empty array.
      * @param contentHashAlgorithm - The algorithm used for content hashing. Defaults to "sha-256".
      * @param signatureHashAlgorithm - The algorithm used for signature hashing. Defaults to "sha-256".
+     * @param signingContentBuilder - Builds the signing content for format 1, or for a policy with its own.
+     * @param names - The policy and scheme requests are signed under.
      */
     constructor(
         publicKey: string,
@@ -82,7 +90,8 @@ export default class HmacSignatureProvider {
         signedHeaders: string[] = [],
         contentHashAlgorithm: HashAlgorithm = HashAlgorithm.SHA256,
         signatureHashAlgorithm: HashAlgorithm = HashAlgorithm.SHA256,
-        signingContentBuilder: SigningContentBuilder = new SigningContentBuilder()
+        signingContentBuilder: SigningContentBuilder = new SigningContentBuilder(),
+        names: { policy: string, scheme: string | null } = { policy: "", scheme: null }
     ) {
         this.publicKey = normalizePublicKey(publicKey);
         this.privateKey = privateKey;
@@ -90,6 +99,7 @@ export default class HmacSignatureProvider {
         this.contentHashAlgorithm = contentHashAlgorithm;
         this.signatureHashAlgorithm = signatureHashAlgorithm;
         this.signingContentBuilder = signingContentBuilder;
+        this.names = names;
     }
 
     /**
@@ -97,17 +107,21 @@ export default class HmacSignatureProvider {
      * @param request - The request to be signed.
      * @param dateRequested - The timestamp of the request.
      * @param nonce - A unique identifier for the request.
-     * @returns An object containing the signing content and generated signature.
+     * @param signingFormat - The layout of the signing content. A policy that builds its own ignores it.
+     * @returns An object containing the signing content and generated signature, as it is sent.
      */
-    compute = async (request: Request, dateRequested: Date, nonce: string): Promise<HmacSignature> => {
+    compute = async (request: Request, dateRequested: Date, nonce: string, signingFormat: SigningFormat): Promise<HmacSignature> => {
         // Clone the request since we need to read the body if it exists
         const { body } = request.clone();
         const contentHash = await computeContentHash(body, this.contentHashAlgorithm);
-        const signingContentBuilder = this.signingContentBuilder.createBuilder()
+        const isVersion2 = signingFormat === 2 && !(this.signingContentBuilder instanceof SigningContentBuilderAccessor);
+        const signingContentBuilder = (isVersion2 ? new SigningContentBuilderVersion2() : this.signingContentBuilder)
+            .createBuilder()
             .withRequest(request)
             .withPublicKey(this.publicKey)
             .withDateRequested(dateRequested)
             .withContentHash(contentHash)
+            .withNames(this.names.policy, this.names.scheme)
             .withSignedHeaders(this.signedHeaders)
             .withNonce(nonce);
 
@@ -119,7 +133,7 @@ export default class HmacSignatureProvider {
 
         return {
             signingContent,
-            signature: await signatureBuilder.build()
+            signature: labelSignature(await signatureBuilder.build(), signingContent)
         };
     }
 }

@@ -26,7 +26,8 @@ const compute = (publicKey: string) => new HmacSignatureProvider(
 ).compute(
     new Request("https://api.example.com/api/orders"),
     new Date(1700000000000),
-    Nonce);
+    Nonce,
+    1);
 
 test("a public key GUID is signed in its canonical lowercase form", async () => {
     const { signingContent } = await compute(PublicKeyUpper);

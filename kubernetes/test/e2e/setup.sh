@@ -39,7 +39,9 @@ if ! command -v istioctl &>/dev/null || [[ "$(istioctl version --remote=false 2>
 fi
 
 log "Installing Istio with ambient profile..."
-istioctl install --set profile=ambient --skip-confirmation
+# From Docker Hub: registry.istio.io, the default hub, has answered anonymous pulls with a 403
+# since at least 2026-12-09.
+istioctl install --set profile=ambient --set hub=docker.io/istio --skip-confirmation
 kubectl rollout status deployment/istiod -n istio-system --timeout=120s
 kubectl rollout status daemonset/ztunnel -n istio-system --timeout=120s
 
@@ -250,14 +252,16 @@ for _ in $(seq 1 30); do
     sleep 1
 done
 
+# The service starts with no policies, and answers "not found" until the kubelet has delivered
+# the Secret the operator wrote, which can take over a minute.
 WARMUP_OK=false
-for _ in $(seq 1 15); do
+for _ in $(seq 1 90); do
     sign=$(curl -s --max-time 2 -X POST "http://localhost:9090/sign" \
         -H "Content-Type: application/json" \
         -d '{"Policy":"my-policy","Method":"GET","Uri":"http://echo.default.svc.cluster.local/"}' \
         2>/dev/null) || true
 
-    if echo "$sign" | python3 -c "import sys,json; json.load(sys.stdin)" >/dev/null 2>&1; then
+    if echo "$sign" | python3 -c "import sys,json; json.load(sys.stdin)['Authorization']" >/dev/null 2>&1; then
         auth=$(echo "$sign"   | python3 -c "import sys,json; print(json.load(sys.stdin)['Authorization'])")
         policy=$(echo "$sign" | python3 -c "import sys,json; print(json.load(sys.stdin)['Hmac-Policy'])")
         nonce=$(echo "$sign"  | python3 -c "import sys,json; print(json.load(sys.stdin)['Hmac-Nonce'])")

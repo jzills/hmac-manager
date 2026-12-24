@@ -113,6 +113,12 @@ panels = [
                        "{{hmac_manager_policy}}")],
                0, 12, stack=True),
     timeseries("Verification latency", quantiles(DURATION, POLICY), 12, 12, unit="s"),
+    timeseries("Verified by signing format",
+               [target(f"sum by (hmac_manager_signing_format, hmac_manager_policy) (rate({VERIFICATIONS}"
+                       f'{{{SEL},hmac_manager_outcome="verified"{POLICY}}}[$__rate_interval]))',
+                       "format {{hmac_manager_signing_format}} · {{hmac_manager_policy}}")],
+               0, 28, stack=True,
+               description="Once a policy has no requests in format 1, set its minimum signing format to 2."),
     timeseries("ext-authz HTTP latency", quantiles(f"{HTTP}_bucket"), 0, 20, unit="s",
                description="The whole ext-authz check as ASP.NET Core saw it, body buffering included: "
                            "what the gateway or waypoint waits on for every request."),

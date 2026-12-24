@@ -8,6 +8,7 @@ import HmacVerificationResultFactory from "./components/hmac-verification-result
 import NonceStore from "./caching/nonce-store";
 import MemoryNonceStore from "./caching/memory-nonce-store";
 import BadHeaderFormatError from "./exceptions/bad-header-format-error";
+import { getUnusableReason } from "./node/unusable-requests";
 
 /**
  * A factory class for creating instances of HmacManager based on
@@ -132,6 +133,11 @@ export default class HmacManagerFactory {
      * @returns Whether it verified, and if not, why.
      */
     verify = async (request: Request): Promise<HmacVerificationResult> => {
+        const unusable = getUnusableReason(request);
+        if (unusable !== undefined) {
+            return this.verificationResultFactory.failure("request-malformed", unusable);
+        }
+
         let policy: string;
         let scheme: string | null;
 
@@ -148,11 +154,15 @@ export default class HmacManagerFactory {
                 error);
         }
 
-        const manager = this.create(policy, scheme);
-        if (manager === null) {
-            return this.verificationResultFactory.failure("policy-not-found");
+        try {
+            const manager = this.create(policy, scheme);
+            return manager === null
+                ? this.verificationResultFactory.failure("policy-not-found")
+                : await manager.verify(request);
+        } catch (error: unknown) {
+            // A server awaiting this has no reason to expect it to throw, and an unhandled
+            // rejection ends a Node process.
+            return this.verificationResultFactory.failure("verification-error", error);
         }
-
-        return manager.verify(request);
     }
 }

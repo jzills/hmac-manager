@@ -50,6 +50,10 @@ client, `sign` returns `isSuccess: false` rather than throwing — with the caus
 on `result.error` — so a missing header is silent unless you check the result.
 {{% /hm-note %}}
 
+In .NET, a scheme cannot name a header that describes the body, such as `Content-Type` or `Content-Length`.
+`HttpClient` keeps those apart from the request's own headers, so signing fails as if the header were missing.
+The body itself is always covered by the signature.
+
 ## Headers become claims
 
 On the .NET side, when a request authenticates, each scheme header is added to

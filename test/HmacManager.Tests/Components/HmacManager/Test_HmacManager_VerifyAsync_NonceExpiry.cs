@@ -36,7 +36,7 @@ public class Test_HmacManager_VerifyAsync_NonceExpiry
             Elapsed = elapsed;
         }
 
-        public Task<Hmac> CreateAsync(HttpRequestMessage request, string policy, Scheme? scheme = null) =>
+        public Task<Hmac> CreateAsync(HttpRequestMessage request, string policy, Scheme? scheme = null, int signingFormat = 2) =>
             Inner.CreateAsync(request, new HmacPartial { Policy = policy, DateRequested = DateRequested });
 
         public async Task<Hmac> CreateAsync(HttpRequestMessage request, HmacPartial? hmac)
@@ -87,15 +87,10 @@ public class Test_HmacManager_VerifyAsync_NonceExpiry
     private static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(5);
 
     private static (HmacManager.Components.HmacManager Manager, ClockAdvancingHmacFactory Factory, RecordingLogger<HmacManager.Components.HmacManager> Logger)
-        Create(FakeTimeProvider clock, INonceCache cache, TimeSpan elapsed)
+        Create(FakeTimeProvider clock, INonceCache cache, TimeSpan elapsed, int clockSkewInSeconds = 0)
     {
         var privateKey = "Hii9mvaSlUm9RRLwsfuUcg==";
-        var options = new HmacManagerOptions("Policy")
-        {
-            MaxAgeInSeconds = (int)MaxAge.TotalSeconds,
-            HeaderBuilder = new HmacHeaderBuilder(),
-            HeaderParser = new HmacHeaderParser()
-        };
+        var options = ManagerOptions(clockSkewInSeconds);
 
         var factory = new ClockAdvancingHmacFactory(
             new HmacFactory(new HmacSignatureProvider(new HmacSignatureProviderOptions
@@ -123,6 +118,14 @@ public class Test_HmacManager_VerifyAsync_NonceExpiry
 
         return (hmacManager, factory, logger);
     }
+
+    private static HmacManagerOptions ManagerOptions(int clockSkewInSeconds) => new("Policy")
+    {
+        MaxAgeInSeconds = (int)MaxAge.TotalSeconds,
+        ClockSkewInSeconds = clockSkewInSeconds,
+        HeaderBuilder = new HmacHeaderBuilder(),
+        HeaderParser = new HmacHeaderParser()
+    };
 
     private static NonceMemoryCache CreateMemoryCache(TimeProvider clock) =>
         new(new MemoryCache(Options.Create(new MemoryCacheOptions())), new NonceCacheOptions(), clock);
@@ -166,6 +169,48 @@ public class Test_HmacManager_VerifyAsync_NonceExpiry
         Assert.That(result.IsSuccess, Is.EqualTo(expectedSuccess));
         Assert.That(cache.Calls, Is.EqualTo(expectedSuccess ? 1 : 0));
         Assert.That(logger.WithEventId(VerificationRequestExpired).Count(), Is.EqualTo(expectedSuccess ? 0 : 1));
+    }
+
+    [TestCase(0, 1, false)]
+    [TestCase(2, 2000, true)]
+    [TestCase(2, 2001, false)]
+    public async Task Test_VerifyAsync_RequestDatedAhead_IsAcceptedOnlyWithinTheClockSkew(
+        int clockSkewInSeconds, int aheadMilliseconds, bool expectedSuccess)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var signerClock = new FakeTimeProvider(clock.GetUtcNow().AddMilliseconds(aheadMilliseconds));
+        var (hmacManager, factory, logger) = Create(signerClock, CreateMemoryCache(clock), TimeSpan.Zero, clockSkewInSeconds);
+        var verifier = new HmacManager.Components.HmacManager(
+            ManagerOptions(clockSkewInSeconds), factory, new HmacResultFactory("Policy", null), CreateMemoryCache(clock), logger, clock);
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "https://localhost/api/endpoint");
+        Assert.IsTrue((await hmacManager.SignAsync(request)).IsSuccess);
+
+        Assert.That((await verifier.VerifyAsync(request)).IsSuccess, Is.EqualTo(expectedSuccess));
+        Assert.That(logger.WithEventId(VerificationRequestExpired).Count(), Is.EqualTo(expectedSuccess ? 0 : 1));
+    }
+
+    [Test]
+    public async Task Test_VerifyAsync_RequestDatedAhead_IsNeverReplayable()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var signerClock = new FakeTimeProvider(clock.GetUtcNow().AddSeconds(2));
+        var (hmacManager, factory, logger) = Create(signerClock, CreateMemoryCache(clock), TimeSpan.Zero, 2);
+        var verifier = new HmacManager.Components.HmacManager(
+            ManagerOptions(2), factory, new HmacResultFactory("Policy", null), CreateMemoryCache(clock), logger, clock);
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "https://localhost/api/endpoint");
+        Assert.IsTrue((await hmacManager.SignAsync(request)).IsSuccess);
+        Assert.IsTrue((await verifier.VerifyAsync(request)).IsSuccess);
+
+        // Its window closes at its own date plus the max age, so the nonce has to outlast that.
+        clock.Advance(MaxAge + TimeSpan.FromMilliseconds(1999));
+        Assert.IsFalse((await verifier.VerifyAsync(request)).IsSuccess);
+        Assert.That(logger.WithEventId(VerificationNonceReplayed).Count(), Is.EqualTo(1));
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        Assert.IsFalse((await verifier.VerifyAsync(request)).IsSuccess);
+        Assert.That(logger.WithEventId(VerificationRequestExpired).Count(), Is.EqualTo(1));
     }
 
     [Test]

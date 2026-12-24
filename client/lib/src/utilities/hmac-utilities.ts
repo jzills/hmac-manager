@@ -102,13 +102,19 @@ export const getUtf8ByteArray = (content: string): Uint8Array<ArrayBuffer> =>
  * @param algorithm - The signing algorithm to use.
  * @returns A CryptoKey object for signing.
  */
-export const getKeyBytes = async (privateKey: string, algorithm: Algorithm) =>
-    crypto.subtle.importKey("raw",
+export const getKeyBytes = async (privateKey: string, algorithm: Algorithm) => {
+    // Configuration can hold null, which `atob` reads as the text "null", a key anyone can guess.
+    if (typeof privateKey !== "string") {
+        throw new Error("The policy's private key is not a string.");
+    }
+
+    return crypto.subtle.importKey("raw",
         getByteArray(atob(privateKey)),
         algorithm,
         false,
         ["sign"]
     );
+};
 
 /**
  * Signs the provided content using a CryptoKey and returns the signature.

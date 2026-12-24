@@ -43,7 +43,11 @@ internal class HmacPolicyConfigurationBuilder : HmacPolicyBuilder
             default:
                 throw new NonceCacheTypeNotSupportedException($"The specified \"CacheType\" of {Enum.GetName(policy.Nonce.CacheType)} is not supported.");
         }
- 
+
+        UseClockSkew(policy.ClockSkewInSeconds);
+        UseSigningFormat(policy.SigningFormat);
+        UseMinimumSigningFormat(policy.MinimumSigningFormat);
+
         // Add header schemes if provided
         if (policy.Schemes?.Any() ?? false)
         {

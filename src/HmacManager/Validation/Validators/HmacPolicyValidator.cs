@@ -1,9 +1,10 @@
+using HmacManager.Components;
 using HmacManager.Policies;
 
 namespace HmacManager.Validation;
 
 /// <summary>
-/// Validates a <see cref="HmacPolicy"/> object, ensuring that its name and keys are valid.
+/// Validates a <see cref="HmacPolicy"/> object, ensuring that its name, keys, clock skew and signing formats are valid.
 /// </summary>
 internal class HmacPolicyValidator : IValidator<HmacPolicy>
 {
@@ -25,6 +26,22 @@ internal class HmacPolicyValidator : IValidator<HmacPolicy>
     public ValidationResult Validate(HmacPolicy validatable) =>
         new ValidationResult(
             _nameValidator.Validate(validatable.Name),
-            _keysValidator.Validate(validatable.Keys)
+            _keysValidator.Validate(validatable.Keys),
+            ValidateClockSkew(validatable.ClockSkewInSeconds),
+            ValidateSigningFormat(nameof(HmacPolicy.SigningFormat), validatable.SigningFormat),
+            ValidateSigningFormat(nameof(HmacPolicy.MinimumSigningFormat), validatable.MinimumSigningFormat)
         );
+
+    private static ValidationResult ValidateSigningFormat(string name, int signingFormat) =>
+        SigningFormats.IsSupported(signingFormat)
+            ? new ValidationResult(isValid: true)
+            : new ValidationResult(isValid: false,
+                new ArgumentOutOfRangeException(name, signingFormat, "The signing format must be 1 or 2."));
+
+    private static ValidationResult ValidateClockSkew(int clockSkewInSeconds) =>
+        clockSkewInSeconds >= 0
+            ? new ValidationResult(isValid: true)
+            : new ValidationResult(isValid: false,
+                new ArgumentOutOfRangeException(
+                    nameof(HmacPolicy.ClockSkewInSeconds), clockSkewInSeconds, "The clock skew cannot be negative."));
 }

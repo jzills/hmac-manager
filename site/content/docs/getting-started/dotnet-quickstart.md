@@ -64,7 +64,7 @@ A signed request carries these headers:
 ```http
 GET /orders HTTP/1.1
 Host: api.example.com
-Authorization: Hmac <signature>
+Authorization: Hmac 2.<signature>
 Hmac-Policy: MyPolicy
 Hmac-Nonce: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 Hmac-DateRequested: 1723651200000

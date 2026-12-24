@@ -65,7 +65,7 @@ development cluster, or something genuinely running one pod.
 
 Setting `redis.enabled=true` on an existing release starts Redis and restarts
 the verifier, but the policies it reads still say `Memory` until the operator
-has rendered them again and the kubelet has delivered the new ConfigMap,
+has rendered them again and the kubelet has delivered the new Secret,
 typically within a minute or two. The verifier then reloads them (event 1211)
 and claims nonces in Redis from there on.
 
@@ -89,6 +89,7 @@ Entries expire on their own; nothing needs pruning.
 
 `nonce.maxAgeInSeconds` on each policy is both the freshness window and how
 long each nonce is held. The chart defaults to 60 seconds. Longer windows
-tolerate more clock skew and hold more entries; shorter ones reject legitimate
-requests when clocks drift. See
-[nonce and replay](../../concepts/nonce-and-replay/).
+tolerate clients whose clocks run further behind and hold more entries; shorter
+ones reject legitimate requests when clocks drift. A client whose clock runs
+ahead needs [`clockSkewInSeconds`](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast)
+instead.

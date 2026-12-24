@@ -143,7 +143,7 @@ public class HmacManagerFactory : IHmacManagerFactory
     /// <returns>A new <see cref="HmacManager"/> instance.</returns>
     private HmacManager CreateManager(HmacPolicy options, INonceCache cache) =>
         new HmacManager(
-            CreateOptions(options.Name!, options.Nonce.MaxAgeInSeconds),
+            CreateOptions(options),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
             CreateResultFactory(options.Name!),
             cache,
@@ -159,11 +159,7 @@ public class HmacManagerFactory : IHmacManagerFactory
     /// <returns>A new <see cref="HmacManager"/> instance.</returns>
     private HmacManager CreateManager(HmacPolicy options, INonceCache cache, string scheme) =>
         new HmacManager(
-            CreateOptions(
-                options.Name!, 
-                options.Nonce.MaxAgeInSeconds, 
-                options.Schemes.Get(scheme)
-            ),
+            CreateOptions(options, options.Schemes.Get(scheme)),
             CreateFactory(options.Keys, options.Algorithms, options.SigningContentBuilder),
             CreateResultFactory(options.Name!, scheme),
             cache,
@@ -204,16 +200,15 @@ public class HmacManagerFactory : IHmacManagerFactory
         });
 
     /// <summary>
-    /// Creates <see cref="HmacManagerOptions"/> with specified policy, expiration time, and optional scheme.
+    /// Creates <see cref="HmacManagerOptions"/> from a policy and optional scheme.
     /// </summary>
-    private HmacManagerOptions CreateOptions(
-        string policy, 
-        int maxAgeInSeconds, 
-        Scheme? scheme = null
-    ) => 
-        new HmacManagerOptions(policy) 
+    private HmacManagerOptions CreateOptions(HmacPolicy policy, Scheme? scheme = null) =>
+        new HmacManagerOptions(policy.Name!)
         {
-            MaxAgeInSeconds = maxAgeInSeconds, 
+            MaxAgeInSeconds = policy.Nonce.MaxAgeInSeconds,
+            ClockSkewInSeconds = policy.ClockSkewInSeconds,
+            SigningFormat = policy.SigningFormat,
+            MinimumSigningFormat = policy.MinimumSigningFormat,
             Scheme = scheme,
             HeaderBuilder = HeaderBuilderFactory.Create(),
             HeaderParser = HeaderParserFactory.Create()

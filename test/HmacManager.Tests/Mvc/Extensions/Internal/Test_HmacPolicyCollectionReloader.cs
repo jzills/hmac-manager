@@ -43,6 +43,45 @@ public class Test_HmacPolicyCollectionReloader
         return (provider.GetRequiredService<IHmacPolicyCollection>(), root);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Reload_AppliesToPoliciesRegisteredWithAuthentication(bool hasEvents)
+    {
+        File.WriteAllText(Path, BuildJson(("PolicyA", GuidA, "key-a-v1")));
+        var root = new ConfigurationBuilder().AddJsonFile(Path, optional: false, reloadOnChange: false).Build();
+
+        var services = new ServiceCollection();
+        var section = root.GetSection("HmacManager");
+        _ = hasEvents
+            ? services.AddAuthentication().AddHmac(section, new HmacManager.Mvc.HmacEvents())
+            : services.AddAuthentication().AddHmac(section);
+
+        var policies = services.BuildServiceProvider().GetRequiredService<IHmacPolicyCollection>();
+        Assert.That(policies.TryGetValue("PolicyA", out _), Is.True);
+
+        File.WriteAllText(Path, BuildJson(("PolicyB", GuidB, "key-b-v1")));
+        root.Reload();
+
+        Assert.That(policies.TryGetValue("PolicyA", out _), Is.False, "a revoked policy");
+        Assert.That(policies.TryGetValue("PolicyB", out _), Is.True);
+    }
+
+    [Test]
+    public void EveryRegistration_HasItsReloaderHosted()
+    {
+        File.WriteAllText(Path, BuildJson(("PolicyA", GuidA, "key-a-v1")));
+        var section = new ConfigurationBuilder().AddJsonFile(Path, optional: false, reloadOnChange: false).Build()
+            .GetSection("HmacManager");
+
+        var services = new ServiceCollection().AddLogging();
+        services.AddHmacManager(section);
+        services.AddAuthentication().AddHmac(section);
+
+        // The last policy set registered is the live one, so its failed reloads have to be logged.
+        var hosted = services.BuildServiceProvider().GetServices<Microsoft.Extensions.Hosting.IHostedService>();
+        Assert.That(hosted.OfType<HmacManager.Mvc.Extensions.Internal.HmacPolicyCollectionReloader>().Count(), Is.EqualTo(2));
+    }
+
     [Test]
     public void Reload_AddsNewAndReplacesChangedAndRemovesMissingPolicies()
     {
@@ -72,17 +111,46 @@ public class Test_HmacPolicyCollectionReloader
     }
 
     [Test]
-    public void Reload_WithEmptySection_LeavesPreviousPoliciesUnchanged()
+    public void Reload_WithMissingSection_LeavesPreviousPoliciesUnchanged()
     {
         var (policies, root) = Build(BuildJson(("PolicyA", GuidA, "key-a-v1")));
 
-        // An empty document binds zero policies.
+        // What a file that is briefly unreadable looks like, so not taken as every policy removed.
         File.WriteAllText(Path, "{}");
         Assert.DoesNotThrow(() => root.Reload());
 
         Assert.IsTrue(policies.TryGetValue("PolicyA", out var policyA));
         Assert.AreEqual(Encode("key-a-v1"), policyA.Keys.PrivateKey);
     }
+
+#if NET10_0_OR_GREATER // Before .NET 10 the JSON provider reads an empty array as a missing section.
+    [Test]
+    public void Reload_WithEmptyArray_RemovesTheLastPolicy()
+    {
+        var (policies, root) = Build(BuildJson(("PolicyA", GuidA, "key-a-v1")));
+
+        // What the operator writes once the last HmacPolicy is deleted.
+        File.WriteAllText(Path, """{"HmacManager":[]}""");
+        root.Reload();
+        Assert.That(policies.Values, Is.Empty);
+
+        File.WriteAllText(Path, BuildJson(("PolicyB", GuidB, "key-b-v1")));
+        root.Reload();
+        CollectionAssert.AreEquivalent(new[] { "PolicyB" }, policies.Values.Select(p => p.Name));
+    }
+
+    [Test]
+    public void AddHmacManager_WithEmptyArray_StartsWithNoPolicies()
+    {
+        var (policies, _) = Build("""{"HmacManager":[]}""");
+
+        Assert.That(policies.Values, Is.Empty);
+    }
+#endif
+
+    [Test]
+    public void AddHmacManager_WithMissingSection_Throws() =>
+        Assert.Throws<System.Configuration.ConfigurationErrorsException>(() => Build("{}"));
 
     [Test]
     public void Reload_WithTransientInvalidPrivateKey_LeavesPreviousPoliciesUnchanged()

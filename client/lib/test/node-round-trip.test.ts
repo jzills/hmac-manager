@@ -1,5 +1,5 @@
 import { assert, test } from "vitest";
-import { createServer, IncomingMessage, ServerResponse } from "node:http";
+import { createServer, IncomingMessage, request as httpRequest, ServerResponse } from "node:http";
 import { AddressInfo } from "node:net";
 import HmacManagerFactory from "../src/hmac-manager-factory";
 import HmacPolicy from "../src/components/hmac-policy";
@@ -169,5 +169,64 @@ test("NodeRoundTrip_A_Replayed_Request_Is_Rejected_The_Second_Time", async () =>
         assert.equal(first.status, 200);
         assert.equal(second.status, 401);
         assert.equal((await second.json()).reason, "replayed");
+    });
+});
+
+/**
+ * Sends a request with a target or body `fetch` would not let through, which is all a
+ * caller writing to the socket directly needs.
+ */
+const send = (
+    origin: string, method: string, path: string, headers: Headers = new Headers(), body?: string
+): Promise<{ status: number; reason: string | null }> => new Promise((resolve, reject) => {
+    const outgoing = httpRequest(origin, {
+        method,
+        path,
+        headers: {
+            ...Object.fromEntries(headers.entries()),
+            ...(body === undefined ? {} : { "content-length": body.length })
+        }
+    }, response => {
+        const chunks: Buffer[] = [];
+        response.on("data", chunk => chunks.push(chunk));
+        response.on("end", () => resolve({
+            status: response.statusCode!,
+            reason: JSON.parse(Buffer.concat(chunks).toString()).reason
+        }));
+    });
+    outgoing.on("error", reject);
+    outgoing.end(body);
+});
+
+test("NodeRoundTrip_A_Request_Fetch_Cannot_Express_Is_Rejected_And_The_Server_Survives", async () => {
+    await withServer(async origin => {
+        assert.deepEqual(await send(origin, "TRACE", "/"), { status: 401, reason: "request-malformed" });
+        assert.deepEqual(await send(origin, "GET", "//"), { status: 401, reason: "headers-missing" });
+        assert.equal((await fetch(`${origin}/api/orders`)).status, 401);
+    });
+});
+
+test("NodeRoundTrip_A_Body_Added_To_A_Signed_Get_Is_Rejected", async () => {
+    await withServer(async origin => {
+        const signed = new Request(`${origin}/api/orders`);
+        await new HmacManagerFactory([policy]).create("Policy-A")!.sign(signed);
+
+        assert.deepEqual(
+            await send(origin, "GET", "/api/orders", signed.headers, "{}"),
+            { status: 401, reason: "request-malformed" });
+    });
+});
+
+test("NodeRoundTrip_A_Path_That_Starts_With_Two_Slashes_Verifies_As_A_Path", async () => {
+    await withServer(async origin => {
+        const signed = new Request(`${origin}//orders/1`);
+        await new HmacManagerFactory([policy]).create("Policy-A")!.sign(signed);
+        assert.equal((await send(origin, "GET", "//orders/1", signed.headers)).status, 200);
+
+        const elsewhere = new Request("http://orders/1");
+        await new HmacManagerFactory([policy]).create("Policy-A")!.sign(elsewhere);
+        assert.deepEqual(
+            await send(origin, "GET", "//orders/1", elsewhere.headers),
+            { status: 401, reason: "signature-mismatch" });
     });
 });

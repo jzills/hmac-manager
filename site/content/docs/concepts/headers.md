@@ -10,7 +10,7 @@ metadata the verifier needs in order to rebuild the
 
 | Header | Value | Present |
 | --- | --- | --- |
-| `Authorization` | `Hmac <signature>` | always |
+| `Authorization` | `Hmac 2.<signature>` | always |
 | `Hmac-Policy` | the policy name | always |
 | `Hmac-Scheme` | the scheme name | only when a scheme is used |
 | `Hmac-Nonce` | a `Guid` | always |
@@ -19,7 +19,7 @@ metadata the verifier needs in order to rebuild the
 ```http
 GET /orders HTTP/1.1
 Host: api.example.com
-Authorization: Hmac k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=
+Authorization: Hmac 2.k3F9v0mQ8s2bQ1n0Xc7yA5tR6uW4pL8jH2gK1dS0fE=
 Hmac-Policy: PaymentsApi
 Hmac-Nonce: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 Hmac-DateRequested: 1723651200000
@@ -58,14 +58,18 @@ builder.Services.AddHmacManager(options =>
 });
 ```
 
+The fields are written as `name=value`, joined with `&`, and encoded as UTF-8 before base64.
+Within a value, `%` is written as `%25` and `&` as `%26`, so a policy or scheme name can contain any character.
+Versions before v3.0.0 did not escape them, so a name with `%` or `&` in it needs v3.0.0 on both sides.
+A non-ASCII name needs v3.0.0 of the TypeScript client wherever the client is used.
+
 Useful where a proxy strips unknown headers, or where a header budget is
 tight — four custom headers become one.
 
 {{% hm-note kind="warn" %}}
 This has to be enabled on **both** sides. A signer that consolidates and a
 verifier that does not will fail on every request: the verifier looks for
-`Hmac-Policy`, finds nothing, and treats the request as unsigned rather than as
-invalid.
+`Hmac-Policy`, finds nothing, and refuses the request.
 {{% /hm-note %}}
 
 The TypeScript client takes it as the second constructor argument:

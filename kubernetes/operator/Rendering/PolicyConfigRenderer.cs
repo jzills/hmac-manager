@@ -4,10 +4,10 @@ using System.Text.Json.Serialization;
 namespace HmacManager.Operator.Rendering;
 
 /// <summary>
-/// Renders a set of resolved policies into the aggregate <c>config.json</c> (public fields) and
-/// the per-policy private-key files, with the config array order and key-file indices aligned by
-/// construction. The output mirrors what the Helm chart produced in stage 1 and is consumed by
-/// the library's configuration pipeline unchanged.
+/// Renders a set of resolved policies into <c>policies.json</c>, which holds each policy together
+/// with its private key, and into the two parts that preceded it: <c>config.json</c> (public fields)
+/// and the per-policy private-key files, with the config array order and key-file indices aligned
+/// by construction. Verifiers older than <c>policies.json</c> read only those parts.
 /// </summary>
 public sealed class PolicyConfigRenderer
 {
@@ -27,12 +27,32 @@ public sealed class PolicyConfigRenderer
         // so unchanged input produces byte-identical output (avoids needless ConfigMap/Secret churn).
         var ordered = policies.OrderBy(policy => policy.Name, StringComparer.Ordinal).ToList();
 
+        var configJson = Serialize(ordered, includePrivateKeys: false);
+        var policiesJson = Serialize(ordered, includePrivateKeys: true);
+
+        var keyFiles = new Dictionary<string, string>();
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            keyFiles[$"HmacManager__{i}__Keys__PrivateKey"] = ordered[i].PrivateKey;
+        }
+
+        return new RenderResult(configJson, keyFiles, policiesJson);
+    }
+
+    private string Serialize(IReadOnlyList<ResolvedPolicy> ordered, bool includePrivateKeys)
+    {
         var root = new ConfigRoot
         {
             HmacManager = ordered.Select(policy => new ConfigPolicy
             {
                 Name = policy.Name,
-                Keys = new ConfigKeys { PublicKey = policy.PublicKey },
+                Keys = new ConfigKeys
+                {
+                    PublicKey = policy.PublicKey,
+                    // A Secret made from a file often ends in a newline, which the key files' reader
+                    // trims as well.
+                    PrivateKey = includePrivateKeys ? policy.PrivateKey.TrimEnd('\r', '\n') : null,
+                },
                 Algorithms = new ConfigAlgorithms
                 {
                     ContentHashAlgorithm = policy.ContentHashAlgorithm,
@@ -43,6 +63,9 @@ public sealed class PolicyConfigRenderer
                     CacheType = _nonceCacheType,
                     MaxAgeInSeconds = policy.NonceMaxAgeInSeconds,
                 },
+                // Each is omitted when it is the default, so that upgrading the operator rewrites nothing.
+                ClockSkewInSeconds = policy.ClockSkewInSeconds == 0 ? null : policy.ClockSkewInSeconds,
+                MinimumSigningFormat = policy.MinimumSigningFormat == 1 ? null : policy.MinimumSigningFormat,
                 Schemes = policy.Schemes.Count == 0
                     ? null
                     : policy.Schemes.Select(scheme => new ConfigScheme
@@ -57,15 +80,7 @@ public sealed class PolicyConfigRenderer
             }).ToList(),
         };
 
-        var configJson = JsonSerializer.Serialize(root, SerializerOptions);
-
-        var keyFiles = new Dictionary<string, string>();
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            keyFiles[$"HmacManager__{i}__Keys__PrivateKey"] = ordered[i].PrivateKey;
-        }
-
-        return new RenderResult(configJson, keyFiles);
+        return JsonSerializer.Serialize(root, SerializerOptions);
     }
 
     // Private DTOs whose property names mirror the JSON the library binds
@@ -81,12 +96,15 @@ public sealed class PolicyConfigRenderer
         public ConfigKeys Keys { get; set; } = new();
         public ConfigAlgorithms Algorithms { get; set; } = new();
         public ConfigNonce Nonce { get; set; } = new();
+        public int? ClockSkewInSeconds { get; set; }
+        public int? MinimumSigningFormat { get; set; }
         public List<ConfigScheme>? Schemes { get; set; }
     }
 
     private sealed class ConfigKeys
     {
         public string PublicKey { get; set; } = string.Empty;
+        public string? PrivateKey { get; set; }
     }
 
     private sealed class ConfigAlgorithms

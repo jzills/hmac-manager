@@ -47,3 +47,19 @@ Cluster-internal address of the bundled Redis instance.
 {{- define "hmac-manager.redisAddress" -}}
 {{- printf "%s-redis:6379" (include "hmac-manager.fullname" .) -}}
 {{- end }}
+
+{{/*
+The request headers Istio has to forward to the verifier, as a JSON array: the HMAC headers, and
+every header that a scheme in .Values.policies signs.
+*/}}
+{{- define "hmac-manager.forwardedHeaders" -}}
+{{- $headers := list "authorization" "hmac-policy" "hmac-scheme" "hmac-nonce" "hmac-daterequested" }}
+{{- range .Values.policies }}
+{{- range .schemes }}
+{{- range .headers }}
+{{- $headers = append $headers (lower .name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $headers | uniq | toJson }}
+{{- end }}

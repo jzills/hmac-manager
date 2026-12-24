@@ -92,7 +92,19 @@ internal class HmacAuthenticationHandler : AuthenticationHandler<HmacAuthenticat
 
         await BufferBodyIfContentMayExistAsync();
 
-        var result = await GetResultAsync(hmacAuthenticationContext);
+        HttpRequestMessage request;
+        try
+        {
+            request = Request.HttpContext.GetHttpRequestMessage();
+        }
+        catch (BadHeaderFormatException)
+        {
+            HmacLog.AuthenticationHeadersInvalid(Logger);
+            HmacMetrics.VerificationRefused(HmacMetrics.VerificationOutcome.InvalidHeaders, policy.Name!);
+            return AuthenticateResult.Fail(new HmacAuthenticationException());
+        }
+
+        var result = await hmacAuthenticationContext.HmacManager.VerifyAsync(request);
 
         RewindIfContentExists();
 
@@ -200,14 +212,4 @@ internal class HmacAuthenticationHandler : AuthenticationHandler<HmacAuthenticat
             Request.Body.Rewind();
         }
     }
-
-    /// <summary>
-    /// Verifies the HMAC authentication result for the given context.
-    /// </summary>
-    /// <param name="context">The HMAC authentication context containing request information.</param>
-    /// <returns>A task that represents the asynchronous operation, containing the HMAC verification result.</returns>
-    private Task<HmacResult> GetResultAsync(HmacAuthenticationContext context) =>
-        context.HmacManager!.VerifyAsync(
-            Request.HttpContext.GetHttpRequestMessage()
-        );
 }

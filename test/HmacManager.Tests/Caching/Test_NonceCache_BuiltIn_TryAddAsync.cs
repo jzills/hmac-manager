@@ -30,7 +30,7 @@ public class Test_NonceCache_BuiltIn_TryAddAsync
     {
         // The cache-level default is deliberately shorter than every policy max age under test,
         // so a claim that fell back to it would show up as an early expiry.
-        var options = new NonceCacheOptions { CacheType = CacheType, MaxAgeInSeconds = 0 };
+        var options = new NonceCacheOptions { CacheType = CacheType };
 
         Cache = CacheType switch
         {

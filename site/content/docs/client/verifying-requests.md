@@ -54,13 +54,15 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 
 | Reason | Meaning |
 | --- | --- |
+| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE` or one not in uppercase, a target or `Host` that does not form a URL, a target that resolves to a different path, names another host or is `*`, no `Host` at all, an HTTP/2 `:authority` and `Host` that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes. |
 | `headers-missing` | A header needed to verify was not sent — including a header a scheme covers. |
 | `headers-malformed` | A header was sent but is unusable: a non-`Hmac` `Authorization`, a nonce that is not a UUID, a date that is not an integer. |
+| `signing-format-refused` | The request is signed in a [format](../../concepts/signing-content/#moving-to-format-2) older than the policy's `minimumSigningFormat`. |
 | `policy-not-found` | The request names a policy, or a scheme within one, that is not registered. |
 | `expired` | Outside the validity window — too old, or dated in the future. |
 | `replayed` | This nonce has already been used. |
 | `signature-mismatch` | The signature does not match the one computed here. |
-| `verification-error` | Computing the signature threw. A fault on this side, not a rejected caller. |
+| `verification-error` | Computing the signature or claiming the nonce threw, for example because the nonce store cannot be reached. A fault on this side, not a rejected caller. |
 
 {{% hm-note %}}
 Log the reason; do not return it. The .NET library distinguishes these in its
@@ -97,7 +99,7 @@ Supply a shared store by implementing `NonceStore`. Verification calls only
 atomic operation — this Redis example uses `SET … PX … NX`:
 
 ```ts
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 import { HmacManagerFactory } from "hmac-manager";
 import type { NonceStore } from "hmac-manager";
 
@@ -115,20 +117,14 @@ const store: NonceStore = {
 
     const result = await redis.set(`hmac:nonce:${nonce}`, "1", "PX", remaining, "NX");
     return result === "OK";
-  },
-  // Deprecated and never called while tryAdd exists; required until the next major version.
-  has: async () => { throw new Error("Use tryAdd."); },
-  set: async () => { throw new Error("Use tryAdd."); }
+  }
 };
 
 const verifier = new HmacManagerFactory(policies, false, store);
 ```
 
-A store without `tryAdd` falls back to the deprecated `has` and `set` as
-separate calls, so concurrent replays can both pass, and its entries live for
-whatever TTL it picks rather than the policy's window. The .NET distributed
-cache has the same check-then-set limitation, because `IDistributedCache` has
-no atomic conditional write.
+The check and the write have to be one atomic operation, as `NX` makes them here.
+As separate calls, two concurrent copies of a request can both pass.
 
 ## Node, Express and friends
 
@@ -172,6 +168,11 @@ app.use(async (req, res, next) => {
 });
 ```
 
+### The path is the one that was received
+
+Express removes the mount path from `req.url` inside middleware mounted at a path, such as `app.use("/admin", router)`.
+The adapter reads `req.originalUrl` where it exists, so a request to `/admin/orders` verifies only if `/admin/orders` was signed.
+
 ### The origin must be the one the caller signed
 
 The signing content covers the host, so the URL has to be rebuilt as the caller
@@ -198,6 +199,17 @@ name the origin outright:
 ```ts
 fromNodeRequest(req, { body: rawBody, baseUrl: "https://api.example.com" });
 ```
+
+### Requests that cannot be verified
+
+Node accepts some requests that a Fetch `Request` cannot express, such as a
+`TRACE` or a malformed `Host`, and a caller needs no signature to send one.
+The adapter does not throw for them, so your middleware needs no `try` block:
+`verify` rejects them with `request-malformed`, and `result.error` says why.
+
+A GET or HEAD with a body is rejected the same way, because the signature
+cannot be checked against the body.
+So is a request whose body you did not pass, or passed in its parsed form.
 
 ## Scheme header values become claims
 
@@ -232,6 +244,9 @@ rejects every request:
 `maxAgeInSeconds` is not shared: each end applies its own, and the shorter one
 decides. A verifier configured tighter than its signers rejects requests that
 were never late.
+
+A signer whose clock is ahead of the verifier's is reported as `expired` too, whatever `maxAgeInSeconds` is.
+See [when a client's clock runs fast](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast).
 
 ## A runnable example
 

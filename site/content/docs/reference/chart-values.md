@@ -36,6 +36,8 @@ policies:
 | `algorithms.contentHash` | `SHA256` | `SHA1`, `SHA256`, `SHA512` |
 | `algorithms.signingHash` | `HMACSHA256` | `HMACSHA1`, `HMACSHA256`, `HMACSHA512` |
 | `nonce.maxAgeInSeconds` | `60` | Replay window, in seconds. |
+| `clockSkewInSeconds` | `0` | How far ahead of the verifier's clock [a request may be dated](../../concepts/nonce-and-replay/#when-a-clients-clock-runs-fast), in seconds. On an existing cluster, [upgrade the CRD](../../kubernetes/hmacpolicy-crd/#the-spec) first. |
+| `minimumSigningFormat` | `1` | Oldest [signing format](../../concepts/signing-content/#moving-to-format-2) to accept, `1` or `2`. On an existing cluster, [upgrade the CRD](../../kubernetes/hmacpolicy-crd/#the-spec) first. |
 | `schemes[].name` | — | Scheme name. |
 | `schemes[].headers[].name` | — | Header name. |
 | `schemes[].headers[].claimType` | header name | Claim the header maps to. |

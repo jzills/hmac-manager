@@ -30,7 +30,7 @@ public class HmacOptionsHeaderBuilder : HmacHeaderBuilder
     {
         if (NonEmptyHeaderValues.Any())
         {
-            var headerOptionsValueFormatted = string.Join("&", NonEmptyHeaderValues.Select(element => element.FormatAsEquality()));
+            var headerOptionsValueFormatted = string.Join("&", NonEmptyHeaderValues.Select(element => $"{element.Key}={HmacOptionsEncoding.Escape(element.Value ?? string.Empty)}"));
             var headerOptionsValue = Convert.ToBase64String(Encoding.UTF8.GetBytes(headerOptionsValueFormatted));
             return [
                 new HeaderValue(HmacAuthenticationDefaults.Headers.Options, headerOptionsValue),

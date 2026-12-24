@@ -116,17 +116,12 @@ reported at `Warning` (event 1201).
 {{% /hm-note %}}
 
 Outside dependency injection, pass a `NonceCacheCollection` to
-`HmacManagerFactory`, or a single cache to the `HmacManager` constructor.
+`HmacManagerFactory`.
 
 ## Migrating from `SetAsync` and `ContainsAsync`
 
-Before `TryAddAsync`, a cache implemented `SetAsync` and `ContainsAsync`. Both are
-obsolete and will be removed in the next major version. A cache that still
-implements only those keeps working: the default `TryAddAsync` refuses an
-expired entry, then calls `ContainsAsync` and `SetAsync`. That is check-then-set,
-so it is not atomic, and the two-argument `SetAsync` never learns the policy's
-max age — your cache's own TTL applies, and if it is shorter than the policy's
-window a replay can get through after the entry expires.
+Version 3.0.0 removed `SetAsync` and `ContainsAsync` from `INonceCache`, and `TryAddAsync` no longer has a default.
+A cache that implements only the old members does not compile against it.
 
-To migrate, derive from `NonceCache` and move the logic into `TryAddCoreAsync`, or
-implement `TryAddAsync` directly against the contract above.
+To migrate, derive from `NonceCache` and move the logic into `TryAddCoreAsync`, or implement `TryAddAsync` directly against the contract above.
+Both also work on v2.14.0, so you can migrate before you upgrade.

@@ -79,7 +79,7 @@ more specific than the default.
 OnAuthenticationFailureAsync = (context, hmacResult) =>
 {
     // hmacResult carries the Hmac that was computed, where one could be
-    Task.FromResult<Exception>(new HmacAuthenticationException("rejected"));
+    return Task.FromResult<Exception>(new HmacAuthenticationException("rejected"));
 }
 ```
 

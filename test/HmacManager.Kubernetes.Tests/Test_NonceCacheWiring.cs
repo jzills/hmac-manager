@@ -17,8 +17,7 @@ public class Test_NonceCacheWiring
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            // As a pod runs: appsettings.Development.json carries a placeholder policy whose
-            // empty public key fails validation.
+            // As a pod runs, without the sign port that Development opens.
             builder.UseEnvironment("Production");
 
             // What the chart mounts at /etc/hmac-manager, inline.

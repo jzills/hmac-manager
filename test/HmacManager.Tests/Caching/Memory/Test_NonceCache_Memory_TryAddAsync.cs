@@ -19,7 +19,7 @@ public class Test_NonceCache_Memory_TryAddAsync
             var dateRequested = DateTimeOffset.UtcNow;
 
             var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() =>
-                new NonceMemoryCache(memoryCache, new NonceCacheOptions { MaxAgeInSeconds = 30 })
+                new NonceMemoryCache(memoryCache, new NonceCacheOptions())
                     .TryAddAsync(nonce, dateRequested, maxAge))));
 
             Assert.That(results.Count(result => result), Is.EqualTo(1));

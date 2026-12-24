@@ -71,8 +71,8 @@ For advanced use cases or deployments without Helm.
 | `Metrics__Enabled` | No | Serve Prometheus metrics on the metrics port (default: `true`; the chart sets it from `metrics.enabled`). |
 | `Metrics__Port` | No | Port for `/metrics` (default: `9464`). |
 
-Policies are loaded from a JSON config file mounted at
-`/etc/hmac-manager/config.json`:
+The service loads its policies from `/etc/hmac-manager/secrets/policies.json`, which the operator publishes and which includes the private keys.
+Without that file, it loads them from `/etc/hmac-manager/config.json`, and each private key from its own file under `/etc/hmac-manager/secrets`:
 
 ```json
 {
@@ -95,11 +95,10 @@ Policies are loaded from a JSON config file mounted at
 }
 ```
 
-Private keys are injected separately as environment variables
-(`HmacManager__0__Keys__PrivateKey`, etc.) and must never be written to the
-config file.
+In this second form, never write a private key to `config.json`.
+Name its file by the policy's position in the array, such as `HmacManager__0__Keys__PrivateKey`, or set an environment variable of that name.
 
-Under Helm, that file and those variables are maintained by the
+Under Helm, `policies.json` is maintained by the
 [policy operator](https://hub.docker.com/r/zills/hmac-manager-operator) from
 `HmacPolicy` custom resources — see
 [the HmacPolicy CRD](https://j.zills.io/hmac-manager/docs/kubernetes/hmacpolicy-crd/)

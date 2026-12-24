@@ -18,6 +18,9 @@ import HashAlgorithm from "../src/hash-algorithm";
 type ParityCase = {
     name: string;
     description: string;
+    signingFormat?: 1 | 2;
+    policy?: string;
+    scheme?: string | null;
     method: string;
     url: string;
     dateRequestedMs: number;
@@ -27,6 +30,7 @@ type ParityCase = {
     contentHashAlgorithm: keyof typeof algorithms;
     signatureHashAlgorithm: keyof typeof algorithms;
     body: string | null;
+    bodyBase64?: string;
     headerValues: { name: string; value: string }[];
     signingContent: string;
     signature: string;
@@ -47,10 +51,14 @@ const compute = (testCase: ParityCase) => {
         headers.set(name, value);
     }
 
+    const body = testCase.bodyBase64 === undefined ?
+        testCase.body :
+        Uint8Array.from(Buffer.from(testCase.bodyBase64, "base64"));
+
     const request = new Request(testCase.url, {
         method: testCase.method,
         headers,
-        ...(testCase.body === null ? {} : { body: testCase.body })
+        ...(body === null ? {} : { body })
     });
 
     const provider = new HmacSignatureProvider(
@@ -59,10 +67,11 @@ const compute = (testCase: ParityCase) => {
         testCase.headerValues.map(headerValue => headerValue.name),
         algorithms[testCase.contentHashAlgorithm],
         algorithms[testCase.signatureHashAlgorithm],
-        new SigningContentBuilder()
+        new SigningContentBuilder(),
+        { policy: testCase.policy ?? "", scheme: testCase.scheme ?? null }
     );
 
-    return provider.compute(request, new Date(testCase.dateRequestedMs), testCase.nonce);
+    return provider.compute(request, new Date(testCase.dateRequestedMs), testCase.nonce, testCase.signingFormat ?? 1);
 };
 
 test("the fixture has cases", () => {

@@ -26,11 +26,12 @@ public class HmacBuilder
     /// <param name="request">The http request message for the basis of hmac computation.</param>
     /// <param name="policy">The policy to sign against.</param>
     /// <param name="scheme">The scheme to sign against.</param>
-    public HmacBuilder(HttpRequestMessage request, string policy, Scheme? scheme = null)
+    /// <param name="signingFormat">The layout of the signing content, 1 or 2.</param>
+    public HmacBuilder(HttpRequestMessage request, string policy, Scheme? scheme = null, int signingFormat = 2)
     {
-        Hmac = new Hmac { Policy = policy };
+        Hmac = new Hmac { Policy = policy, SigningFormat = signingFormat };
 
-        if (request.Headers.TryParseHeaders(scheme, out var headerValues))
+        if (request.Headers.TryParseHeaders(scheme, signingFormat, out var headerValues))
         {
             Hmac = Hmac with 
             { 
@@ -59,7 +60,8 @@ public class HmacBuilder
             Scheme = hmac.Scheme,
             DateRequested = hmac.DateRequested,
             Nonce = hmac.Nonce,
-            HeaderValues = hmac.HeaderValues
+            HeaderValues = hmac.HeaderValues,
+            SigningFormat = hmac.SigningFormat
         };
 
         Request = request;
@@ -72,11 +74,7 @@ public class HmacBuilder
     /// <returns>A constructed hmac.</returns>
     public async Task<Hmac> BuildAsync(IHmacSignatureProvider provider)
     {
-        var signingContent = await provider.ComputeSigningContentAsync(Request, 
-            Hmac.DateRequested, 
-            Hmac.Nonce,
-            Hmac.HeaderValues
-        );
+        var signingContent = await provider.ComputeSigningContentAsync(Request, Hmac);
 
         if (string.IsNullOrWhiteSpace(signingContent))
         {

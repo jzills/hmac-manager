@@ -12,27 +12,36 @@ name: Pages
 # index.yaml pins each chart to a root URL with a content digest, so they must
 # keep being served from / byte for byte. The rsync below excludes them.
 #
-# Both workflows share the gh-pages concurrency group so they can never write
-# to the branch at the same time.
+# The publishing jobs of both workflows share the gh-pages concurrency group so
+# they can never write to the branch at the same time.
 on:
   push:
     branches: [develop]
     paths:
       - "site/**"
       - "assets/**"
+      # The Releases page renders these (hugo.toml mounts ../release-notes), and
+      # they reach develop through release back-merges that touch nothing else.
+      - "release-notes/**"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
       - "assets/**"
+      # The Releases page renders these (hugo.toml mounts ../release-notes), and
+      # they reach develop through release back-merges that touch nothing else.
+      - "release-notes/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run at a time per branch, so an older build never publishes over a newer
+# one. Not the gh-pages group: that one is for the publish job alone, or a pull
+# request that only builds would compete with a chart release for it.
 concurrency:
-  group: gh-pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -103,6 +112,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Shared with the pages job in chart-release.yml. queue: max keeps every
+    # waiting job; the default cancels the one already waiting, which could be a
+    # chart's publish.
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
         with:

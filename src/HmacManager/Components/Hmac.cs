@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+
 namespace HmacManager.Components;
 
 /// <summary>
@@ -44,9 +47,17 @@ public record Hmac : HmacPartial
     public string? Signature { get; init; }
 
     /// <summary>
-    /// Checks that both hmac objects are equal.
+    /// Checks that both hmac objects carry the same signature, taking the same time wherever they
+    /// first differ, so that response times say nothing about the expected signature.
     /// </summary>
     /// <param name="otherHmac">The other hmac to check equality against.</param>
-    /// <returns>True if the two hmac objects are equal, otherwise false.</returns>
-    internal bool IsVerified(Hmac? otherHmac) => Signature == otherHmac?.Signature;
+    /// <returns>True if both signatures are present and equal, otherwise false.</returns>
+    internal bool IsVerified(Hmac? otherHmac) =>
+        Signature is not null &&
+        otherHmac?.Signature is not null &&
+        // The characters themselves rather than an encoding of them, which could map two different
+        // strings to the same bytes.
+        CryptographicOperations.FixedTimeEquals(
+            MemoryMarshal.AsBytes(Signature.AsSpan()),
+            MemoryMarshal.AsBytes(otherHmac.Signature.AsSpan()));
 }

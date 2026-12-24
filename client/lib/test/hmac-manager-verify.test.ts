@@ -236,8 +236,6 @@ test.each([4999, 5000, 5001])("HmacManager_Verify_Reports_A_Window_Closing_Durin
             }
         });
         const store = {
-            has: vi.fn(async () => false),
-            set: vi.fn(async () => {}),
             tryAdd: vi.fn(async (_nonce: string, _dateRequested: Date, _maxAgeInSeconds: number) => true)
         };
         const signer = new HmacManagerFactory([policy]);
@@ -256,8 +254,6 @@ test.each([4999, 5000, 5001])("HmacManager_Verify_Reports_A_Window_Closing_Durin
         if (elapsed < 5000) {
             assert.equal(store.tryAdd.mock.calls[0][2], 5);
         }
-        assert.equal(store.has.mock.calls.length, 0);
-        assert.equal(store.set.mock.calls.length, 0);
     } finally {
         vi.useRealTimers();
     }
@@ -277,8 +273,6 @@ test("HmacManager_Verify_Reports_A_Replay_Whose_Store_Round_Trip_Crosses_The_Win
         const inner = new MemoryNonceStore();
         let latency = 0;
         const store = {
-            has: async () => false,
-            set: async () => {},
             tryAdd: async (nonce: string, dateRequested: Date, maxAgeInSeconds: number) => {
                 const claimed = await inner.tryAdd(nonce, dateRequested, maxAgeInSeconds);
                 vi.setSystemTime(Date.now() + latency);
@@ -316,6 +310,42 @@ test("HmacManager_Verify_Rejects_A_Signature_Dated_In_The_Future", async () => {
 
     assert.isFalse(result.isSuccess);
     assert.equal(result.reason, "expired");
+});
+
+test.each([
+    { skew: undefined, ahead: 1, accepted: false },
+    { skew: 0, ahead: 1, accepted: false },
+    { skew: 2, ahead: 2000, accepted: true },
+    { skew: 2, ahead: 2001, accepted: false }
+])("HmacManager_Verify_With_A_Clock_Skew_Of_$skew_s_And_A_Request_Dated_$ahead_ms_Ahead", async ({ skew, ahead, accepted }) => {
+    const start = new Date("2026-01-01T00:00:00Z").getTime();
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    try {
+        const { signer, verifier } = createPair(createPolicy({ maxAgeInSeconds: 5, clockSkewInSeconds: skew }));
+        const request = new Request(Url);
+        vi.setSystemTime(start + ahead);
+        await signer.create("Policy-A")!.sign(request);
+
+        vi.setSystemTime(start);
+        const result = await verifier.verify(request.clone());
+        assert.equal(result.isSuccess, accepted);
+        assert.equal(result.reason, accepted ? undefined : "expired");
+
+        if (accepted) {
+            // The nonce is held until the request's own date plus the max age.
+            vi.setSystemTime(start + ahead + 4999);
+            assert.equal((await verifier.verify(request.clone())).reason, "replayed");
+            vi.setSystemTime(start + ahead + 5000);
+            assert.equal((await verifier.verify(request.clone())).reason, "expired");
+        }
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+test.each([-1, NaN, Infinity])("HmacManagerFactory_Rejects_A_Clock_Skew_Of_%s", clockSkewInSeconds => {
+    assert.throws(() => new HmacManagerFactory([createPolicy({ clockSkewInSeconds })]), RangeError);
 });
 
 test("HmacManager_Verify_Rejects_A_Replayed_Request", async () => {
