@@ -321,7 +321,7 @@ is part of verifying rather than something to do beforehand. &lt;code&gt;verify&
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;request-malformed&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, no &lt;code&gt;Host&lt;/code&gt; at all, an HTTP/2 &lt;code&gt;:authority&lt;/code&gt; and &lt;code&gt;Host&lt;/code&gt; that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes.&lt;/td&gt;
+&lt;td&gt;The request given to &lt;code&gt;fromNodeRequest&lt;/code&gt; cannot be verified: a method such as &lt;code&gt;TRACE&lt;/code&gt;, a target or &lt;code&gt;Host&lt;/code&gt; that does not form a URL, a target that resolves to a different path, names another host or is &lt;code&gt;*&lt;/code&gt;, no &lt;code&gt;Host&lt;/code&gt; at all, an HTTP/2 &lt;code&gt;:authority&lt;/code&gt; and &lt;code&gt;Host&lt;/code&gt; that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;headers-missing&lt;/code&gt;&lt;/td&gt;
