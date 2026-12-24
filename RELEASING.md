@@ -290,7 +290,23 @@ git branch -d release/npm/v2.7.0
 
 The pipeline sets the published version from the tag (`npm version --no-git-tag-version`), builds with Vite, and publishes to npmjs.com as [`hmac-manager`](https://www.npmjs.com/package/hmac-manager). Publishing is idempotent: if the version already exists on the registry, the publish step skips instead of failing.
 
-**Required secret:** `NPM_TOKEN` (Settings → Secrets → Actions).
+### Trusted Publishing {#npm-trusted-publishing}
+
+The pipeline publishes without a token: npm exchanges GitHub's OIDC token for a credential of its own.
+Set it up once, on npmjs.com → `hmac-manager` → **Settings** → **Trusted publisher** → **GitHub Actions**. Every field is case-sensitive:
+
+| Field | Value |
+|---|---|
+| Organization or user | `jzills` |
+| Repository | `hmac-manager` |
+| Workflow filename | `npm-release.yml` |
+| Environment name | `release` |
+| Allowed actions | Select `npm publish`; it is not selected by default |
+
+Do this just before you approve a release: a new trusted publisher expires unless its first publish succeeds within two days.
+npm does not check the values when you save them. If one is wrong, the publish fails with `E404` or `ENEEDAUTH` and publishes nothing, so correct it by deleting and recreating the trusted publisher, then re-run the failed job.
+
+After the first successful publish, select **Require two-factor authentication and disallow tokens** under **Publishing access**, and revoke any npm token that is left.
 
 ---
 
@@ -313,9 +329,8 @@ This order ensures each Docker image exists on Docker Hub before the chart that 
 | Secret | Used by | Where to obtain |
 |---|---|---|
 | `NUGET_USER` | `release.yml`, `redis-release.yml` | Your nuget.org profile name, not your email. The push itself uses Trusted Publishing: nuget.org → your account → Trusted Publishing, one policy per workflow file, environment `release`. No API key is stored. |
-| `NPM_TOKEN` | `npm-release.yml` | npmjs.com → Access Tokens (granular, publish-only, scoped to `hmac-manager`) |
 | `DOCKERHUB_USERNAME` | `service-release.yml`, `operator-release.yml` | Your Docker Hub username |
 | `DOCKERHUB_TOKEN` | `service-release.yml`, `operator-release.yml` | Docker Hub → Account Settings → Security → Access Tokens |
 | `RELEASE_PAT` | `tag.yml` | GitHub → Settings → Developer settings → Personal access tokens. Needs `repo` scope (Contents: write to push release tags, Pull requests: write to open and merge the back-merge PR). Required because `GITHUB_TOKEN` cannot trigger the per-artifact release workflows via a tag push, and a PR it opens does not run checks without a manual approval — which `tag.yml` waits on. |
 
-GHCR (Helm chart) uses the built-in `GITHUB_TOKEN` — no additional secret required.
+GHCR (Helm chart) uses the built-in `GITHUB_TOKEN` — no additional secret required. npm uses [Trusted Publishing](#npm-trusted-publishing) and needs no secret either.

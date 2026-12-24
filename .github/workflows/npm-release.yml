@@ -45,6 +45,7 @@ jobs:
     needs: test
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,8 +66,8 @@ jobs:
         with:
           node-version: 24.x
           registry-url: https://registry.npmjs.org
-          cache: npm
-          cache-dependency-path: client/lib/package-lock.json
+          # No cache in the job that can publish: a poisoned one could read its OIDC token.
+          package-manager-cache: false
 
       - name: Install dependencies
         working-directory: ./client/lib
@@ -82,12 +83,15 @@ jobs:
         working-directory: ./client/lib
         run: npm run build
 
+      # Trusted Publishing: npm exchanges GitHub's OIDC token for a credential of its own, so
+      # there is no token to store or rotate, and it attests the package's provenance. The
+      # npmjs.com trusted publisher names this repository, this workflow file and the `release`
+      # environment. Without one that matches, npm publish fails with E404 or ENEEDAUTH.
+      #
       # npm publish has no --skip-duplicate; check the registry first so
       # re-runs are no-ops like the other pipelines' publish steps.
       - name: Publish to npm
         working-directory: ./client/lib
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION="${{ steps.version.outputs.value }}"
           if npm view "hmac-manager@$VERSION" version >/dev/null 2>&1; then
