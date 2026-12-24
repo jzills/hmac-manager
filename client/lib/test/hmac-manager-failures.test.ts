@@ -29,6 +29,12 @@ test("HmacManager_Verify_Refuses_Rather_Than_Throws_When_The_Nonce_Store_Fails",
     assert.equal(result.error, unreachable);
 });
 
+test("HmacManager_Sign_Fails_When_The_Private_Key_Is_Null", async () => {
+    const result = await new HmacManager({ ...policy, privateKey: null as never }).sign(new Request("https://localhost/api"));
+
+    assert.isFalse(result.isSuccess);
+});
+
 test("HmacManagerFactory_Verify_Refuses_Rather_Than_Throws_When_A_Policy_Is_Unusable", async () => {
     const factory = new HmacManagerFactory([{ ...policy, schemes: [null as never] }]);
     const result = await factory.verify(new Request("https://localhost/api", {

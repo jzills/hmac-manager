@@ -59,6 +59,13 @@ internal class ExtAuthzHandler(
             Uri uri;
             try
             {
+                // Set by Envoy when allowPartialMessage let it cut the body short. The rest of the
+                // body would reach the application with nothing vouching for it.
+                if (ctx.Request.Headers["x-envoy-auth-partial-body"].Contains("true", StringComparer.OrdinalIgnoreCase))
+                {
+                    throw new BadHeaderFormatException("Only part of the request's body was sent to be verified.");
+                }
+
                 uri = RequestTarget.CreateUri(scheme, RequestTarget.GetHost(ctx.Request), target);
             }
             catch (BadHeaderFormatException)

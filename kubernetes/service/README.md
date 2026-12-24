@@ -95,11 +95,10 @@ Without that file, it loads them from `/etc/hmac-manager/config.json`, and each 
 }
 ```
 
-Private keys are injected separately as environment variables
-(`HmacManager__0__Keys__PrivateKey`, etc.) and must never be written to the
-config file.
+In this second form, never write a private key to `config.json`.
+Name its file by the policy's position in the array, such as `HmacManager__0__Keys__PrivateKey`, or set an environment variable of that name.
 
-Under Helm, that file and those variables are maintained by the
+Under Helm, `policies.json` is maintained by the
 [policy operator](https://hub.docker.com/r/zills/hmac-manager-operator) from
 `HmacPolicy` custom resources — see
 [the HmacPolicy CRD](https://j.zills.io/hmac-manager/docs/kubernetes/hmacpolicy-crd/)

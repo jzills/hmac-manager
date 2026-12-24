@@ -31,7 +31,8 @@ verifier — without them it cannot rebuild the
 [signing content](../../concepts/signing-content/). `withRequestBody` is what
 lets it hash the body; `maxRequestBytes` bounds how large a body it will read,
 and `allowPartialMessage: false` means a body over that limit is rejected
-rather than hashed incompletely, which would fail verification anyway.
+rather than hashed incompletely.
+The service refuses a request that Envoy marks as cut short, so setting it to `true` does not let larger bodies through.
 
 If a policy has [schemes](../../concepts/schemes/), add every header they sign,
 in lowercase.

@@ -60,6 +60,8 @@ builder.Services.AddHmacManager(options =>
 
 The fields are written as `name=value`, joined with `&`, and encoded as UTF-8 before base64.
 Within a value, `%` is written as `%25` and `&` as `%26`, so a policy or scheme name can contain any character.
+Versions before v3.0.0 did not escape them, so a name with `%` or `&` in it needs v3.0.0 on both sides.
+A non-ASCII name needs v3.0.0 of the TypeScript client wherever the client is used.
 
 Useful where a proxy strips unknown headers, or where a header budget is
 tight — four custom headers become one.

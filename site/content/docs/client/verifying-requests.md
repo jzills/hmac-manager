@@ -54,7 +54,7 @@ Like `sign`, it never throws. Every way a request can be wrong is an outcome.
 
 | Reason | Meaning |
 | --- | --- |
-| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE`, a target or `Host` that does not form a URL, a target that resolves to a different path, names another host or is `*`, no `Host` at all, an HTTP/2 `:authority` and `Host` that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes. |
+| `request-malformed` | The request given to `fromNodeRequest` cannot be verified: a method such as `TRACE` or one not in uppercase, a target or `Host` that does not form a URL, a target that resolves to a different path, names another host or is `*`, no `Host` at all, an HTTP/2 `:authority` and `Host` that differ, a body on a GET or HEAD, or a body that was not passed as its raw bytes. |
 | `headers-missing` | A header needed to verify was not sent — including a header a scheme covers. |
 | `headers-malformed` | A header was sent but is unusable: a non-`Hmac` `Authorization`, a nonce that is not a UUID, a date that is not an integer. |
 | `signing-format-refused` | The request is signed in a [format](../../concepts/signing-content/#moving-to-format-2) older than the policy's `minimumSigningFormat`. |
@@ -99,7 +99,7 @@ Supply a shared store by implementing `NonceStore`. Verification calls only
 atomic operation — this Redis example uses `SET … PX … NX`:
 
 ```ts
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 import { HmacManagerFactory } from "hmac-manager";
 import type { NonceStore } from "hmac-manager";
 
@@ -167,6 +167,11 @@ app.use(async (req, res, next) => {
   next();
 });
 ```
+
+### The path is the one that was received
+
+Express removes the mount path from `req.url` inside middleware mounted at a path, such as `app.use("/admin", router)`.
+The adapter reads `req.originalUrl` where it exists, so a request to `/admin/orders` verifies only if `/admin/orders` was signed.
 
 ### The origin must be the one the caller signed
 

@@ -41,7 +41,7 @@ auto-generated from the merged PRs since the previous release of the *same*
 artifact. Releases are notes-only — the artifacts themselves live on nuget.org,
 npmjs.com, Docker Hub, and GHCR / the gh-pages HTTP repo.
 
-The published version always comes from the tag, not from any source file. Even so, each release branch must bump its own version file (`HmacManager.csproj`'s `<Version>` for NuGet, `HmacManager.StackExchangeRedis.csproj`'s `<Version>` for the Redis package, `HmacManager.Kubernetes.csproj`'s `<Version>` for the service, `HmacManager.Operator.csproj`'s `<Version>` for the operator, `Chart.yaml`'s `version` for the chart — see [Helm chart release](#helm-chart) for `appVersion` — and `client/lib/package.json`'s `version` for npm) so that:
+The published version always comes from the tag, not from any source file. Even so, each release branch must bump its own version file (`HmacManager.csproj`'s `<Version>` for NuGet, `HmacManager.StackExchangeRedis.csproj`'s `<Version>` for the Redis package, `HmacManager.Kubernetes.csproj`'s `<Version>` for the service, `HmacManager.Operator.csproj`'s `<Version>` for the operator, `Chart.yaml`'s `version` for the chart — see [Helm chart release](#helm-chart) for `appVersion` — and `version` in `client/lib/package.json` and `package-lock.json` for npm) so that:
 
 - local/manual builds report the right version, and
 - the release branch has a real commit to bring back into `develop`. If a release branch has no changes vs `develop` at merge time, `tag.yml`'s `merge-back` job fails loudly with an error telling you to bump the version — it does not silently skip.
@@ -270,7 +270,8 @@ git checkout develop && git pull origin develop
 git checkout -b release/npm/v2.7.0
 
 # 2. Bump the version and stabilize
-#    Edit client/lib/package.json: "version": "2.7.0"
+#    Sets the version in both client/lib/package.json and client/lib/package-lock.json
+(cd client/lib && npm version 2.7.0 --no-git-tag-version)
 git commit -am "chore: bump npm client version to 2.7.0"
 git push origin release/npm/v2.7.0
 
@@ -299,10 +300,11 @@ When the Redis package needs a change in `src/`, release `HmacManager` first and
 
 When a service change also requires chart changes (e.g., new env var in values.yaml), release them in order:
 
-1. **Service first** — merge `release/service/vX.Y.Z` → `main`, tag `service/vX.Y.Z`
-2. **Chart second** — on the chart release branch, update `image.tag` and `appVersion` to match, merge → `main`, tag `chart/vX.Y.Z`
+1. **Service first** — merge `release/service/vX.Y.Z` → `main`, tag `service/vX.Y.Z`. Do the same for the operator if it changed.
+2. **Chart second** — on the chart release branch, update `image.tag` and `appVersion` to match the service and `operator.image.tag` to match the operator, merge → `main`, tag `chart/vX.Y.Z`
 
-This ensures the Docker image exists on Docker Hub before the chart that references it is published.
+No check catches a tag you forget: the chart publishes and deploys the old image.
+This order ensures each Docker image exists on Docker Hub before the chart that references it is published.
 
 ---
 

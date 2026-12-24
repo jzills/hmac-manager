@@ -308,9 +308,20 @@ test.each([
 });
 
 test.each([
-    "http:///api.example.com/orders", "http://api.example.com:81/orders", "ws://evil.example/orders", "*", "orders", ""
+    "http:///api.example.com/orders", "http://api.example.com:81/orders", "ws://evil.example/orders",
+    "http://%61pi.example.com/orders", "http://user@api.example.com/orders", "*", "orders", ""
 ])("FromNodeRequest_Refuses_A_Target_The_Application_Would_Read_Differently: '%s'", async url => {
     assert.equal((await verify(createNodeRequest({ url }))).reason, "request-malformed");
+});
+
+test("FromNodeRequest_Reads_The_Whole_Path_Inside_Mounted_Express_Middleware", () => {
+    const request = fromNodeRequest(createNodeRequest({ url: "/orders?page=2", originalUrl: "/admin/orders?page=2" }));
+
+    assert.equal(request.url, "http://api.example.com/admin/orders?page=2");
+});
+
+test.each(["delete", "pOsT"])("FromNodeRequest_Refuses_A_Method_That_Request_Would_Rewrite: %s", async method => {
+    assert.equal((await verify(createNodeRequest({ method }))).reason, "request-malformed");
 });
 
 test.each([new ArrayBuffer(1), [], new Date(), true, 5])(
