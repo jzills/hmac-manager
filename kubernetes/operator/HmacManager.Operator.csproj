@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="KubeOps.Operator" Version="11.5.0" />
     <!-- Only the Kubernetes client uses it. Pinned past GHSA-r5w3-c3gf-w53h until that client is. -->
+    <PackageReference Include="System.Runtime.Caching" Version="11.0.1" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <!-- Source generator: keep it local to this project so its generated registration code
          does not flow into (and collide within) projects that reference the operator. -->
